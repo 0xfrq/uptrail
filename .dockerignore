@@ -1,0 +1,15 @@
+**
+!backend/
+!backend/**
+!web/
+!web/package*.json
+!web/tsconfig.json
+!web/compress.mjs
+!web/index.html
+!web/src/
+!web/src/**
+!web/public/
+!web/public/**
+web/node_modules/
+web/dist/
+backend/*.test

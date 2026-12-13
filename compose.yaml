@@ -1,0 +1,111 @@
+name: uptrail
+x-logs: &logs
+  driver: local
+  options: {max-size: "5m", max-file: "2"}
+x-database: &database
+  DATABASE_URL: postgres://uptrail:${DB_PASSWORD:-uptrail_local}@db:5432/uptrail?sslmode=disable
+  GOMEMLIMIT: 44MiB
+  GOMAXPROCS: 1
+x-runtime: &runtime
+  image: uptrail-local:1
+  pull_policy: never
+  restart: unless-stopped
+  logging: *logs
+  read_only: true
+  mem_limit: 80m
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  depends_on:
+    db: {condition: service_healthy}
+    redis: {condition: service_healthy}
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logs
+    environment:
+      POSTGRES_USER: uptrail
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-uptrail_local}
+    command: ["postgres","-c","shared_buffers=24MB","-c","max_connections=32","-c","work_mem=1MB"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    mem_limit: 192m
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U uptrail -d uptrail"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logs
+    command: ["redis-server","--maxmemory","16mb","--maxmemory-policy","allkeys-lru","--save","","--appendonly","no"]
+    mem_limit: 48m
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  api:
+    <<: *runtime
+    build: {context: ., target: server}
+    ports: ["127.0.0.1:${UPTRAIL_PORT:-8787}:8787"]
+    networks: [default, sites]
+    environment:
+      <<: *database
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8787}
+      PAYMENT_MODE: ${PAYMENT_MODE:-demo}
+      AI_MODE: ${AI_MODE:-demo}
+      SUMOPOD_API_KEY: ${SUMOPOD_API_KEY:-}
+      SUMOPOD_WEBHOOK_TOKEN: ${SUMOPOD_WEBHOOK_TOKEN:-}
+      MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY:-}
+      DEMO_WEBHOOK_TOKEN: ${DEMO_WEBHOOK_TOKEN:-}
+    command: [api]
+  worker:
+    <<: *runtime
+    command: [worker]
+    environment:
+      <<: *database
+      AI_MODE: ${AI_MODE:-demo}
+      PRIMARY_URL: ${PRIMARY_URL:-}
+      OPENCODE_TOKEN: ${OPENCODE_TOKEN:-}
+      PRIMARY_MODEL: ${PRIMARY_MODEL:-}
+      PRIMARY_API_KEY: ${PRIMARY_API_KEY:-}
+      BACKUP_URL: ${BACKUP_URL:-}
+      BACKUP_MODEL: ${BACKUP_MODEL:-}
+      BACKUP_API_KEY: ${BACKUP_API_KEY:-}
+    depends_on:
+      db: {condition: service_healthy}
+      inbox: {condition: service_started}
+  inbox:
+    <<: *runtime
+    command: [inbox]
+    environment:
+      <<: *database
+    mem_limit: 40m
+    depends_on:
+      db: {condition: service_healthy}
+  template:
+    image: uptrail-site:1
+    build: {context: ., target: site}
+    command: [check]
+    network_mode: none
+    read_only: true
+    mem_limit: 24m
+  executor:
+    <<: *runtime
+    user: "0:0"
+    networks: [default, sites]
+    command: [executor]
+    volumes: [/var/run/docker.sock:/var/run/docker.sock]
+    environment:
+      <<: *database
+      SITE_NETWORK: ${COMPOSE_PROJECT_NAME}-sites
+    depends_on:
+      db: {condition: service_healthy}
+      template: {condition: service_completed_successfully}
+volumes:
+  pgdata:
+networks:
+  sites:
+    name: ${COMPOSE_PROJECT_NAME}-sites
+    internal: true
