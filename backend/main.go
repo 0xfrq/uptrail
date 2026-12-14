@@ -199,13 +199,17 @@ func keys(w http.ResponseWriter, r *http.Request, uid string) error {
 func snapshot(r *http.Request, uid string) (json.RawMessage, error) {
 	var data []byte
 	err := db.QueryRowContext(r.Context(), `SELECT json_build_object('email',email,'balance',balance,'available',balance-reserved,'reserved',reserved,
+ 'operator',operator,
+ 'ai_access',CASE WHEN $2::boolean THEN json_build_object('granted',ai_demo_grant=$3,
+ 'remaining',greatest(0,least($4::integer-coalesce((SELECT used FROM ai_daily_usage WHERE day=`+todayUTC+` AND scope='account:'||$1),0),
+ $5::integer-coalesce((SELECT used FROM ai_daily_usage WHERE day=`+todayUTC+` AND scope='global'),0)))) END,
  'payments',ARRAY(SELECT to_jsonb(p)-'owner' FROM payments p WHERE owner=$1 ORDER BY created_at DESC LIMIT 30),
  'entries',ARRAY(SELECT (to_jsonb(l)-'owner') || jsonb_build_object('provider', j.provider) FROM ledger l LEFT JOIN jobs j ON l.job_id=j.id WHERE l.owner=$1 ORDER BY l.id DESC LIMIT 100),
  'keys',ARRAY(SELECT to_jsonb(k)-'owner'-'digest' FROM api_keys k WHERE owner=$1 ORDER BY created_at DESC LIMIT 30),
  'deployments',ARRAY(SELECT to_jsonb(d)-'owner' FROM deployments d WHERE owner=$1 ORDER BY created_at DESC LIMIT 30),
  'recovery',(`+recoveryJSON+`),
  'jobs',ARRAY(SELECT `+jobJSON+` FROM jobs j WHERE j.owner=$1 ORDER BY created_at DESC LIMIT 25))
- FROM accounts WHERE id=$1`, uid).Scan(&data)
+ FROM accounts WHERE id=$1`, uid, demoCode != "", hash(demoCode), demoPerAccount, demoTotal).Scan(&data)
 	return data, err
 }
 func state(w http.ResponseWriter, r *http.Request, uid string) error {
@@ -247,6 +251,9 @@ func endpoints() {
 	route("POST /api/login", "", account)
 	route("POST /api/logout", "session", logout)
 	route("GET /api/state", "session", state)
+	route("POST /api/ai-access", "session", redeemDemo)
+	route("GET /api/operator/reviews", "session", listReviews)
+	route("POST /api/operator/reviews/{id}", "session", reviewJob)
 	route("POST /api/keys", "session", keys)
 	route("DELETE /api/keys/{id}", "session", keys)
 	route("POST /api/payments", "session", pay)
@@ -301,6 +308,7 @@ func main() {
 	if aiMode != "demo" && aiMode != "openai" && aiMode != "opencode" {
 		log.Fatal("AI_MODE invalid")
 	}
+	configureDemoQuota()
 	switch role {
 	case "migrate":
 		return
@@ -343,18 +351,28 @@ func main() {
 		if len(os.Args) != 3 {
 			log.Fatal("confirm-failed <job_id>")
 		}
-		if e := confirmFailure(os.Args[2]); e != nil {
+		if e := confirmFailure(os.Args[2], "cli", "Operator confirmed the request failed."); e != nil {
 			log.Fatal(e)
 		}
 	case "retry":
 		if len(os.Args) != 3 {
 			log.Fatal("retry <job_id>")
 		}
-		id, e := rerun("", os.Args[2], true)
+		id, e := rerun("", os.Args[2], "cli", "Operator authorized a replacement job.")
 		if e != nil {
 			log.Fatal(e)
 		}
 		fmt.Println(id)
+	case "grant-operator", "revoke-operator":
+		if len(os.Args) != 3 {
+			log.Fatal(role + " <account-email>")
+		}
+		var email string
+		if e := db.QueryRow("UPDATE accounts SET operator=$2 WHERE email=$1 RETURNING email",
+			strings.ToLower(strings.TrimSpace(os.Args[2])), role == "grant-operator").Scan(&email); e != nil {
+			log.Fatal(e)
+		}
+		fmt.Println(email)
 	default:
 		log.Fatal("unknown role")
 	}

@@ -1,12 +1,15 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -52,6 +55,55 @@ func TestProviderPolicy(t *testing.T) {
 type roundTrip func(*http.Request) (*http.Response, error)
 
 func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestCodingAliasIndependentBackup(t *testing.T) {
+	old, transport := aiMode, http.DefaultTransport
+	aiMode = "opencode"
+	t.Setenv("CODING_API_KEY", "coding-fixture")
+	t.Setenv("BACKUP_URL", "https://backup.example.invalid/v1")
+	t.Setenv("BACKUP_MODEL", "backup-chat")
+	t.Setenv("BACKUP_API_KEY", "backup-fixture")
+	defer func() { aiMode = old; http.DefaultTransport = transport }()
+	backup := configured("BACKUP", "External backup")
+	routes := goProviders(alias, backup)
+	if got := goProviders("glm-5.3-flash", backup); got[1].base != codingBase {
+		t.Fatal("explicit model unexpectedly switched to the alias backup")
+	}
+	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
+		expectedAuth := "Bearer coding-fixture"
+		expectedModel := "glm-5.3-flash"
+		if r.URL.Hostname() == "backup.example.invalid" {
+			expectedAuth = "Bearer backup-fixture"
+			expectedModel = "backup-chat"
+			if r.Header.Get("x-opencode-session") != "" {
+				t.Fatal("primary session header leaked to backup")
+			}
+		} else if r.URL.Hostname() != "opencode.ai" || r.Header.Get("x-opencode-session") != "job_test" {
+			t.Fatal("primary route lost its session metadata")
+		}
+		var payload input
+		if r.Header.Get("Authorization") != expectedAuth || json.NewDecoder(r.Body).Decode(&payload) != nil || payload.Model != expectedModel {
+			t.Fatal("incorrect route credential or model")
+		}
+		if expectedModel == "glm-5.3-flash" {
+			return &http.Response{StatusCode: 503, Header: http.Header{"X-Request-Processed": []string{"false"}}, Body: io.NopCloser(strings.NewReader(""))}, nil
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"choices":[{"message":{"role":"assistant","content":"backup result"}}]}`))}, nil
+	})
+	messages := []message{{"user", "Write one line of Go."}}
+	if primary := routes[0].run("normal", 1, messages, "job_test"); !primary.safe {
+		t.Fatal("verified pre-processing failure did not allow fallback")
+	}
+	if fallback := routes[1].run("normal", 2, messages, "job_test"); fallback.status != "succeeded" || fallback.result != "backup result" {
+		t.Fatalf("unexpected backup outcome: %+v", fallback)
+	}
+	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
+		return nil, &net.OpError{Op: "dial", Net: "tcp", Err: fmt.Errorf("fixture network failure")}
+	})
+	if primary := routes[0].run("normal", 1, messages, "job_test"); !primary.safe {
+		t.Fatal("gateway connection failure occurred before sending the request")
+	}
+}
 func TestSandboxContract(t *testing.T) {
 	old, transport := payMode, http.DefaultTransport
 	payMode = "sandbox"
@@ -69,5 +121,66 @@ func TestSandboxContract(t *testing.T) {
 	id, link, err := paymentLink(t.Context(), "UT-test", 50000)
 	if err != nil || id != "fixture" || link != "https://example.org/fixture" {
 		t.Fatal("invalid sandbox response")
+	}
+}
+
+func TestSandboxWebhookCreditsOnce(t *testing.T) {
+	dsn := env("PAYMENT_TEST_DATABASE_URL", "")
+	if dsn == "" {
+		t.Skip("set PAYMENT_TEST_DATABASE_URL to a disposable database")
+	}
+	testDB, err := sql.Open("postgres", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldDB, oldMode := db, payMode
+	db, payMode = testDB, "sandbox"
+	t.Cleanup(func() { db, payMode = oldDB, oldMode; testDB.Close() })
+	t.Setenv("SUMOPOD_WEBHOOK_TOKEN", "fixture-webhook-reference")
+	if err := migrate(); err != nil {
+		t.Fatal(err)
+	}
+	owner, order, ref := token(12), "UT-"+token(12), token(12)
+	if _, err := db.Exec("INSERT INTO accounts(id,email,password_hash) VALUES ($1,$2,'fixture')", owner, owner+"@example.invalid"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("INSERT INTO payments(id,owner,mode,reference,amount) VALUES ($1,$2,'sandbox',$3,50000)", order, owner, ref); err != nil {
+		t.Fatal(err)
+	}
+	notify := func(secret, state, reference string, amount int) error {
+		body := fmt.Sprintf(`{"event":"payment.%s","data":{"status":%q,"payment_id":%q,"order_id":%q,"currency":"IDR","amount":%d}}`,
+			state, state, reference, order, amount)
+		request := httptest.NewRequest("POST", "/webhooks/sumopod", strings.NewReader(body))
+		request.Header.Set("X-Webhook-Token", secret)
+		return webhook(httptest.NewRecorder(), request, "")
+	}
+	secret := "fixture-webhook-reference"
+	if notify("bad", "completed", ref, 50000) != denied ||
+		notify(secret, "completed", "wrong", 50000) != invalid || notify(secret, "completed", ref, 49999) != invalid {
+		t.Fatal("expected wrong token, reference and amount to be rejected")
+	}
+	var pending string
+	if err := db.QueryRow("SELECT status FROM payments WHERE id=$1", order).Scan(&pending); err != nil || pending != "pending" {
+		t.Fatalf("expected pending, got %q: %v", pending, err)
+	}
+	var parallel sync.WaitGroup
+	for range 3 {
+		parallel.Go(func() {
+			if err := notify(secret, "completed", ref, 50000); err != nil {
+				t.Errorf("completion webhook rejected: %v", err)
+			}
+		})
+	}
+	parallel.Wait()
+	if err := notify(secret, "expired", ref, 50000); err != nil {
+		t.Fatal(err)
+	}
+	var terminal string
+	var balance int64
+	var entries int
+	err = db.QueryRow(`SELECT p.status,a.balance,(SELECT count(*) FROM ledger WHERE payment_id=p.id)
+ FROM accounts a JOIN payments p ON a.id=p.owner WHERE p.id=$1`, order).Scan(&terminal, &balance, &entries)
+	if err != nil || terminal != "completed" || balance != 50000 || entries != 1 {
+		t.Fatalf("expected completion and one credit, got %q / %d / %d: %v", terminal, balance, entries, err)
 	}
 }

@@ -255,7 +255,7 @@ const ready = await until(
 console.log('Observed deployment', [...stages].join(' -> '))
 assert.match(ready.health, /200/)
 const site = base + '/sites/' + dep.id + '/'
-assert.match(await (await fetch(site)).text(), /Container kamu aktif/)
+assert.match(await (await fetch(site)).text(), /Your container is running/)
 assert.equal(await (await fetch(site + 'health')).text(), 'ok')
 const inspected = JSON.parse(ctl('inspect', 'ut-site-' + dep.id))[0]
 assert.equal(inspected.HostConfig.Privileged, false)

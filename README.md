@@ -4,9 +4,9 @@
 
 Uptrail adalah prototipe cloud untuk seleksi magang SumoPod. Pengguna bisa membuat akun, mengisi saldo lewat QRIS simulasi, membuka aplikasi yang berjalan di container Docker, dan membeli respons AI lewat Playground atau API. Pembeda utamanya adalah **AI Recovery**, tempat operator bisa menemukan jawaban yang sudah selesai, mengirimnya kembali, dan mencocokkan tanda terima dengan debit.
 
-[Demo 30 detik](#demo-pemulihan--30-detik) · [Pembeda Uptrail](#pembeda-uptrail-dari-alur-sumopod) · [Coba di laptop](#jalankan-secara-lokal) · [Arsitektur](docs/arsitektur.md) · [Panduan API](REVIEW.md#api-dan-batas-demo)
+[Buka demo publik](https://uptrail.fariqdoing.tech) · [Demo 30 detik](#demo-pemulihan--30-detik) · [Pembeda Uptrail](#pembeda-uptrail-dari-alur-sumopod) · [Coba di laptop](#jalankan-secara-lokal) · [Arsitektur](docs/arsitektur.md) · [Panduan API](REVIEW.md#api-dan-batas-demo)
 
-Pilih **Try the simulation** di beranda untuk mencoba kirim ulang tanpa akun dan tanpa saldo. Setelah masuk, alamat yang sama membuka konsol. Bahasa awalnya Inggris dan tombol **ID** atau **EN** dapat digunakan di tengah alur tanpa kehilangan isian.
+Pilih **Try the simulation** di beranda untuk mencoba kirim ulang tanpa akun dan tanpa saldo. Di demo publik, pengguna bisa mencoba top-up simulasi dan membuka container. Panggilan ke model sungguhan bisa diaktifkan dengan kode demo dari pemilik Uptrail dan memakai jatah harian. Bahasa awalnya Inggris. Tombol **ID** atau **EN** dapat digunakan di tengah alur tanpa kehilangan isian.
 
 ## Demo pemulihan · 30 detik
 
@@ -27,6 +27,7 @@ Panduan publik SumoPod menunjukkan cara memakai AI melalui API OpenAI-compatible
 | **Satu debit yang bisa ditelusuri sampai ke isi jawaban** | Uptrail mencadangkan Rp500 secara atomik, mencatat satu debit saat hasil tersimpan, dan melepas cadangan saat kegagalan dipastikan. Operator bisa menelusuri percobaan AI, pengiriman, debit, ID tanda terima, dan kecocokan SHA-256 dari satu job. [Bukti dari aplikasi](demo/recovery/evidence.json) · [Tes transaksi paralel](tests/api.mjs) |
 | **Satu saldo rupiah dari top-up sampai pemakaian AI** | Pengguna bisa langsung memakai saldo top-up tanpa langkah konversi ke saldo AI dalam USD. Tarif demo **Rp500 per jawaban sukses** terlihat sebelum submit. Status pending, referensi order, saldo tersedia, dan saldo yang dicadangkan terlihat di satu konsol. Webhook terverifikasi yang dikirim ulang hanya mengkreditkan saldo sekali. [Tes pembayaran dan jurnal](tests/api.mjs) |
 | **Status yang membantu menentukan tindakan** | Timeline menunjukkan model mana yang mencoba, apakah jawaban sudah tersimpan, serta apakah penerima mengonfirmasi. Deployment baru menampilkan status **Running** setelah health check berhasil. Jika gagal, konsol menampilkan hasil cek dan tindakan yang tersedia. [Uji pemulihan di browser](tests/recovery-browser.mjs) · [Uji container](tests/templates.mjs) |
+| **Keputusan operator yang tercatat** | Di **Operator queue**, operator memeriksa jejak percobaan dan saldo yang tertahan. Konfirmasi gagal melepas cadangan. Opsi pengganti memindahkannya ke satu job baru. Keduanya menyimpan catatan keputusan. [Cara memberi akses operator](docs/konfigurasi.md#pemulihan-operator) |
 | **Demo yang dapat diulang tanpa akun layanan eksternal** | Recruiter dapat mencoba simulasi di beranda, lalu menjalankan alur yang memakai database, antrean, jurnal, dan container sungguhan dengan satu perintah Compose. [Setup lokal](#jalankan-secara-lokal) |
 
 ## Tur produk · 90 detik
@@ -74,6 +75,8 @@ Skema diterapkan otomatis saat startup. Untuk mengulang migrasi, jalankan `docke
 
 Pada [uji pengiriman paralel](tests/recovery.mjs), delapan permintaan kirim ulang untuk percobaan yang sama menghasilkan satu penerimaan dan tujuh konflik. [Tes browser](tests/recovery-browser.mjs) juga memeriksa isi kiriman, tanda terima, nominal debit, tema dan layar kecil. [Panduan pengujian](docs/pemulihan.md) menjelaskan cara mengulang skenario saat penerima atau worker berhenti.
 
-Mode demo memakai dua model simulasi. Rekaman menggunakan dua model eksternal pada satu gateway. Gangguan seluruh gateway tetap dapat berdampak pada keduanya. Kotak masuk demo menggunakan layanan HTTP internal dan berbagi PostgreSQL dengan aplikasi.
+Mode Compose bawaan memakai dua model simulasi. Rekaman dan demo publik menggunakan dua model pada satu gateway. Alias `trail-text` mendukung gateway cadangan terpisah dengan konfigurasi tambahan yang sudah diuji memakai respons simulasi. Kotak masuk demo berbagi PostgreSQL dengan aplikasi. [Konfigurasi cadangan](docs/konfigurasi.md#cadangan-dengan-gateway-terpisah)
 
-Pembayaran SumoPod dan Midtrans Sandbox masih menunggu pengujian dengan kredensial merchant. Lihat [konfigurasi provider dan pemulihan operator](docs/konfigurasi.md) serta [.env.example](.env.example). Gunakan lingkungan privat untuk provider berbayar karena saldo simulasi dapat dibuat bebas dan executor memiliki akses ke Docker socket.
+Webhook SumoPod Sandbox dan Midtrans Sandbox lulus uji dengan respons simulasi dan PostgreSQL, termasuk pengiriman paralel yang menghasilkan satu kredit. Uji pembayaran melalui layanan eksternal masih memerlukan kredensial merchant. [Cara memverifikasi sandbox](docs/konfigurasi.md#membuktikan-transaksi-sandbox)
+
+Uji kuota dan keputusan operator dapat diulang di Compose terpisah. Uji HTTPS memeriksa top-up simulasi, akses dengan kode, deployment, AI sungguhan dan kirim ulang hasil. [Uji kuota dan operator](tests/public-demo.mjs) · [Uji domain publik](tests/smoke-public.mjs)

@@ -60,9 +60,9 @@ func TestMidtransAmount(t *testing.T) {
 
 // This test writes to a disposable PostgreSQL database selected explicitly.
 func TestMidtransSettlement(t *testing.T) {
-	dsn := os.Getenv("MIDTRANS_TEST_DATABASE_URL")
+	dsn := env("PAYMENT_TEST_DATABASE_URL", os.Getenv("MIDTRANS_TEST_DATABASE_URL"))
 	if dsn == "" {
-		t.Skip("set MIDTRANS_TEST_DATABASE_URL to a disposable database")
+		t.Skip("set PAYMENT_TEST_DATABASE_URL to a disposable database")
 	}
 	t.Setenv("MIDTRANS_SERVER_KEY", midtransTestKey)
 	oldDB, oldMode, oldClient := db, payMode, midtransClient

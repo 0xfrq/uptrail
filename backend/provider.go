@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -28,10 +30,15 @@ type provider struct{ name, base, model, key string }
 
 func configured(prefix, name string) provider {
 	p := provider{name, strings.TrimRight(os.Getenv(prefix+"_URL"), "/"), os.Getenv(prefix + "_MODEL"), os.Getenv(prefix + "_API_KEY")}
-	if aiMode == "openai" {
+	independent := aiMode == "opencode" && prefix == "BACKUP"
+	if aiMode == "openai" || (independent && (p.base != "" || p.model != "" || p.key != "")) {
 		u, e := url.Parse(p.base)
-		if e != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Scheme != "https" || p.model == "" || p.key == "" {
+		if e != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.Scheme != "https" || p.model == "" || p.key == "" {
 			panic("invalid provider config: " + prefix)
+		}
+		host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+		if independent && (host == "opencode.ai" || strings.HasSuffix(host, ".opencode.ai")) {
+			panic("BACKUP_URL must use an independent gateway in coding mode")
 		}
 	}
 	return p
@@ -77,6 +84,7 @@ func (p provider) run(scenario string, step int, messages []message, job string)
 	}
 	payload := M{"model": p.model, "messages": messages, "stream": false}
 	timeout := 8 * time.Second
+	codingGateway := p.base == codingBase
 	if aiMode == "opencode" {
 		timeout = 45 * time.Second
 		payload["max_tokens"] = 2048
@@ -87,7 +95,7 @@ func (p provider) run(scenario string, step int, messages []message, job string)
 		}
 		instructions := "You are Uptrail Code, a coding assistant for a developer's local cloud console. Help with software engineering, code review and infrastructure. Answer concisely in " + lang + " unless asked otherwise. Never claim to have executed code."
 		payload["messages"] = append([]message{{"system", instructions}}, messages...)
-		if p.model == "glm-5.3-flash" || p.model == "minimax-m3.1-flash" {
+		if codingGateway && (p.model == "glm-5.3-flash" || p.model == "minimax-m3.1-flash") {
 			payload["reasoning_effort"] = "low"
 		}
 	}
@@ -98,12 +106,18 @@ func (p provider) run(scenario string, step int, messages []message, job string)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+p.key)
-	if aiMode == "opencode" {
+	if codingGateway {
 		req.Header.Set("User-Agent", "Uptrail-Code/1.0")
 		req.Header.Set("x-opencode-session", job)
 	}
 	res, e := (&http.Client{Timeout: timeout, CheckRedirect: noRedirect}).Do(req)
 	if e != nil {
+		var dial *net.OpError
+		if errors.As(e, &dial) && dial.Op == "dial" {
+			o := temporary()
+			o.reason = "Koneksi ke gateway gagal sebelum permintaan dikirim."
+			return o
+		}
 		return ambiguous()
 	}
 	defer res.Body.Close()

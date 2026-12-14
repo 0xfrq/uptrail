@@ -46,6 +46,8 @@ export type Job = Common & {
   attempts: (Common & { provider: string; step: number; category: string })[]
 }
 export type Data = {
+  operator: boolean
+  ai_access: { granted: boolean; remaining: number } | null
   recovery: {
     cost: number
     total: number

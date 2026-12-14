@@ -74,6 +74,18 @@ CREATE INDEX IF NOT EXISTS ledger_owner_id ON ledger(owner,id DESC);
 CREATE INDEX IF NOT EXISTS api_keys_owner_created ON api_keys(owner,created_at DESC);
 CREATE INDEX IF NOT EXISTS deployments_owner_created ON deployments(owner,created_at DESC);
 CREATE INDEX IF NOT EXISTS jobs_owner_created ON jobs(owner,created_at DESC);
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS ai_demo_grant text NOT NULL DEFAULT '';
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS operator boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS ai_daily_usage(
+ day date NOT NULL, scope text NOT NULL, used integer NOT NULL CHECK(used>0),
+ PRIMARY KEY(day,scope)
+);
+CREATE TABLE IF NOT EXISTS job_reviews(
+ job_id text PRIMARY KEY REFERENCES jobs, actor text NOT NULL,
+ action text NOT NULL CHECK(action IN ('confirm_failed','retry')),
+ note text NOT NULL, replacement text REFERENCES jobs, created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS jobs_review_queue ON jobs(updated_at) WHERE status='review';
 
 CREATE OR REPLACE FUNCTION uptrail_changed() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

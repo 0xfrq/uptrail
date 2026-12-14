@@ -115,7 +115,8 @@ func reserve(uid, key string, in input) (string, error) {
 	data, _ := json.Marshal(in)
 	digest := hash(string(data))
 	var available int64
-	if e = tx.QueryRow("SELECT balance-reserved FROM accounts WHERE id=$1 FOR UPDATE", uid).Scan(&available); e != nil {
+	var grant string
+	if e = tx.QueryRow("SELECT balance-reserved,ai_demo_grant FROM accounts WHERE id=$1 FOR UPDATE", uid).Scan(&available, &grant); e != nil {
 		return "", e
 	}
 	var id, got string
@@ -132,6 +133,9 @@ func reserve(uid, key string, in input) (string, error) {
 	if available < price {
 		return "", insufficient
 	}
+	if e = useDemoSlot(tx, uid, grant); e != nil {
+		return "", e
+	}
 	id = "job_" + token(12)
 	ms, _ := json.Marshal(in.Messages)
 	if _, e = tx.Exec("UPDATE accounts SET reserved=reserved+$1 WHERE id=$2", price, uid); e != nil {
@@ -144,7 +148,7 @@ func reserve(uid, key string, in input) (string, error) {
 	return id, tx.Commit()
 }
 func retry(w http.ResponseWriter, r *http.Request, uid string) error {
-	id, e := rerun(uid, r.PathValue("id"), false)
+	id, e := rerun(uid, r.PathValue("id"), "", "")
 	if e != nil {
 		return e
 	}
@@ -152,8 +156,8 @@ func retry(w http.ResponseWriter, r *http.Request, uid string) error {
 	return getJob(w, r, uid)
 }
 
-// Only a local operator can move a held reservation to a replacement job.
-func rerun(uid, old string, operator bool) (string, error) {
+// Only an operator can move a held reservation to a replacement job.
+func rerun(uid, old, actor, note string) (string, error) {
 	tx, e := db.Begin()
 	if e != nil {
 		return "", e
@@ -161,6 +165,7 @@ func rerun(uid, old string, operator bool) (string, error) {
 	defer tx.Rollback()
 	var state, mode string
 	var fee int
+	operator := actor != ""
 	e = tx.QueryRow("SELECT owner,status,price,mode FROM jobs WHERE id=$1 AND (owner=$2 OR $3) FOR UPDATE", old, uid, operator).Scan(&uid, &state, &fee, &mode)
 	if e != nil {
 		return "", e
@@ -168,16 +173,24 @@ func rerun(uid, old string, operator bool) (string, error) {
 	if mode != aiMode {
 		return "", conflict
 	}
+	if (operator && state != "review") || (!operator && state != "failed") {
+		return "", conflict
+	}
+	var available int64
+	var grant string
+	if e = tx.QueryRow("SELECT balance-reserved,ai_demo_grant FROM accounts WHERE id=$1 FOR UPDATE", uid).Scan(&available, &grant); e != nil {
+		return "", e
+	}
+	if !operator && available < int64(fee) {
+		return "", insufficient
+	}
+	if e = useDemoSlot(tx, uid, grant); e != nil {
+		return "", e
+	}
 	if operator && state == "review" {
 		_, e = tx.Exec("UPDATE jobs SET status='replaced',reason='Operator memindahkan cadangan ke job pengganti.',updated_at=now() WHERE id=$1", old)
-	} else if !operator && state == "failed" {
-		var ok int
-		e = tx.QueryRow("UPDATE accounts SET reserved=reserved+$1 WHERE id=$2 AND balance-reserved>=$1 RETURNING 1", fee, uid).Scan(&ok)
-		if errors.Is(e, sql.ErrNoRows) {
-			return "", insufficient
-		}
 	} else {
-		return "", conflict
+		_, e = tx.Exec("UPDATE accounts SET reserved=reserved+$1 WHERE id=$2", fee, uid)
 	}
 	if e != nil {
 		return "", e
@@ -192,14 +205,36 @@ func rerun(uid, old string, operator bool) (string, error) {
 	if e != nil {
 		return "", e
 	}
+	if operator {
+		if _, e = tx.Exec("INSERT INTO job_reviews(job_id,actor,action,note,replacement) VALUES($1,$2,'retry',$3,$4)",
+			old, actor, note, id); e != nil {
+			return "", e
+		}
+	}
 	return id, tx.Commit()
 }
 
 // Operator has independently verified that the provider did not complete the request.
-func confirmFailure(id string) error {
+func confirmFailure(id, actor, note string) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
 	var owner string
-	return db.QueryRow(`WITH resolved AS (
+	err = tx.QueryRow(`WITH resolved AS (
  UPDATE jobs SET status='failed', reason='Operator mengonfirmasi kegagalan. Saldo sudah dilepas.', updated_at=now()
  WHERE id=$1 AND status='review' RETURNING owner,price)
  UPDATE accounts a SET reserved=reserved-r.price FROM resolved r WHERE a.id=r.owner RETURNING a.id`, id).Scan(&owner)
+	if errors.Is(err, sql.ErrNoRows) {
+		return conflict
+	}
+	if err != nil {
+		return err
+	}
+	if _, err = tx.Exec("INSERT INTO job_reviews(job_id,actor,action,note) VALUES($1,$2,'confirm_failed',$3)",
+		id, actor, note); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

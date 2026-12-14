@@ -104,7 +104,7 @@ Model pilihan dan skenario masuk ke hash idempotensi. Pengulangan permintaan yan
 
 [Katalog lokal](../backend/models.go) membatasi pilihan model. Worker menyertakan ID job pada permintaan ke gateway. Batas setiap respons adalah 2.048 token dengan waktu tunggu 45 detik. Setiap job coding adalah satu percakapan mandiri. Jangan masukkan data rahasia ke dalam pesan. Uptrail menyimpan permintaan dan jawaban di PostgreSQL.
 
-Semua model tersebut melewati satu gateway dan kuota langganan. Gangguan menyeluruh di gateway atau habisnya kuota bersama tidak bisa diselesaikan dengan berganti model. Uji 503 dibuat di adaptor sebelum pengiriman. Hanya model kedua menerima prompt pada uji itu. Di luar fixture, kegagalan 503 memerlukan konfirmasi eksplisit belum diproses dari upstream sebelum failover. Kesalahan autentikasi, input dan kuota tidak dirutekan ulang.
+Rute bawaan memakai satu gateway dan kuota langganan. Alias `trail-text` bisa memakai gateway OpenAI-compatible terpisah sebagai jalur cadangan, dengan kredensialnya sendiri. Uji 503 terjadi di adaptor sebelum pengiriman. Di luar fixture, percobaan cadangan hanya dilakukan setelah gagal membuka koneksi atau setelah upstream secara eksplisit mengonfirmasi bahwa HTTP 503 terjadi sebelum pemrosesan. Kesalahan autentikasi, input dan kuota tidak dirutekan ulang. [Pengaturan cadangan](konfigurasi.md#cadangan-dengan-gateway-terpisah)
 
 ### Keadaan dan pemulihan
 

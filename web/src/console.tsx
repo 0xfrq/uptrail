@@ -9,6 +9,7 @@ import './console.css'
 import { LanguageSwitch, useLocale } from './locale'
 
 const Recovery = lazy(() => import('./recovery'))
+const Operator = lazy(() => import('./operator'))
 type AppProps = {
   d: Data
   cfg: Config
@@ -30,13 +31,16 @@ export default function Console({ d, cfg, hash, refresh, offline, clearSession }
   const titleRef = useRef<HTMLHeadingElement>(null)
   const path = hash.slice(1).split('/')
   const recovering = path[0] === 'ai' && path[1] === 'pemulihan'
-  const route = recovering ? 'ai/pemulihan' : path[0]
+  const operating = path[0] === 'operator' && d.operator
+  const route = recovering || operating ? 'ai/pemulihan' : path[0]
   const [slug, title] = pages.find((p) => p[0] === route) || pages[0]
-  const heading = recovering
-    ? t('Pusat pemulihan', 'Recovery center')
-    : path[0] === 'bayar'
-      ? t('Detail pembayaran', 'Payment details')
-      : title
+  const heading = operating
+    ? t('Antrean operator', 'Operator queue')
+    : recovering
+      ? t('Pusat pemulihan', 'Recovery center')
+      : path[0] === 'bayar'
+        ? t('Detail pembayaran', 'Payment details')
+        : title
   useEffect(() => {
     setMsg('')
   }, [hash])
@@ -81,7 +85,11 @@ export default function Console({ d, cfg, hash, refresh, offline, clearSession }
         </div>
         <nav aria-label={t('Konsol', 'Console')}>
           {pages.map(([id, name, Icon]) => (
-            <a key={id} href={'#' + id} aria-current={id === slug ? 'page' : undefined}>
+            <a
+              key={id}
+              href={'#' + id}
+              aria-current={id === slug ? (operating ? 'location' : 'page') : undefined}
+            >
               <Icon />
               {name}
             </a>
@@ -138,7 +146,11 @@ export default function Console({ d, cfg, hash, refresh, offline, clearSession }
               </button>
             </div>
           )}
-          {slug === 'saldo' ? (
+          {operating ? (
+            <Suspense fallback={<p role="status">{t('Memuat antrean…', 'Loading queue…')}</p>}>
+              <Operator />
+            </Suspense>
+          ) : slug === 'saldo' ? (
             <Saldo {...props} />
           ) : recovering ? (
             <Suspense

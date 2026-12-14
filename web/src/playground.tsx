@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { KeyRound } from 'lucide-react'
 import { api, promptMessages, type Job, type Props } from './api'
 import { useLocale } from './locale'
+import AIAccess from './ai-access'
 import { Badge, CopyBtn, useDetail } from './shared'
 
 const ideas = [
@@ -189,14 +190,17 @@ export default function Playground(props: Props) {
     location.hash = 'ai/' + job.id
   }
   const pending = j?.status === 'queued' || j?.status === 'processing'
+  const allowed = !d.ai_access || (d.ai_access.granted && d.ai_access.remaining > 0)
   return (
     <>
       <Keys {...props} />
+      <AIAccess access={d.ai_access} busy={busy} run={run} />
       <div className="split">
         <form
           className="panel sheet"
           onSubmit={(e) => {
             e.preventDefault()
+            if (!allowed) return
             const text = prompt.trim()
             if (!text || new TextEncoder().encode(text).length > 4000) {
               invalid(true)
@@ -228,7 +232,7 @@ export default function Playground(props: Props) {
               <select value={model} onChange={(e) => setModel(e.target.value)}>
                 {cfg.models.map((x) => (
                   <option key={x.id} value={x.id}>
-                    {x.id === 'trail-text' ? t(x.name, 'Automatic · GLM → MiMo') : x.name}
+                    {x.id === 'trail-text' ? t(x.name, 'Automatic') : x.name}
                   </option>
                 ))}
               </select>
@@ -331,7 +335,7 @@ export default function Playground(props: Props) {
               {t('Isi saldo untuk mengirim', 'Top up to send')} · {money(cfg.price)}
             </a>
           ) : (
-            <button className="primary wide" disabled={busy}>
+            <button className="primary wide" disabled={busy || !allowed}>
               {busy ? t('Mengirim…', 'Sending…') : t('Kirim', 'Send') + ' · ' + money(cfg.price)}
             </button>
           )}
@@ -409,7 +413,7 @@ export default function Playground(props: Props) {
                 {j.status === 'failed' && !j.next_id && j.mode === cfg.ai && (
                   <button
                     className="primary"
-                    disabled={busy}
+                    disabled={busy || !allowed}
                     onClick={() =>
                       run(async () => selectJob(await api<Job>('jobs/' + j.id + '/retry', {})))
                     }

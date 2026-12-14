@@ -22,9 +22,61 @@ Dokumentasi provider mencakup [pembuatan pembayaran SumoPod](https://docs.sumopo
 - `AI_MODE=coding` memakai `CODING_API_KEY` pada worker di lingkungan privat. Lihat [katalog model dan tujuan pengiriman](../backend/models.go). Pastikan izin penggunaan dan kuota mencukupi. Saat menguji gangguan 503, hanya model cadangan yang menerima pesan dan memakai kuota.
 - `AI_MODE=openai` memakai dua koneksi OpenAI-compatible. Isi `PRIMARY_URL`, `PRIMARY_MODEL`, `PRIMARY_API_KEY` serta pasangan `BACKUP_URL`, `BACKUP_MODEL`, `BACKUP_API_KEY`. Pakai base URL HTTPS tanpa akhiran `/chat/completions`. Kedua model harus mendukung percakapan teks non-streaming.
 
+### Batas penggunaan demo
+
+Isi `AI_DEMO_CODE` dengan kode acak minimal 16 byte jika demo memakai kuota eksternal. Bagikan kode hanya kepada orang yang perlu mencoba AI. Pengunjung dapat membuka simulasi di beranda tanpa kode. Di konsol, mereka memasukkan kode di **AI Playground** atau **AI Recovery** sebelum bisa menjalankan job.
+
+`AI_DEMO_ACCOUNT_DAILY` mengatur jatah job per akun dan `AI_DEMO_TOTAL_DAILY` jatah semua akun pada instans ini. Nilai awalnya 8 dan 40 job. Jatah kembali tersedia pada tengah malam UTC. Dua batas dihitung dalam transaksi yang sama dengan reservasi saldo dan pembuatan job, termasuk saat memakai API atau menjalankan ulang. Job gagal tetap memakai satu jatah. Satu job bisa membuat hingga dua panggilan model. Pengiriman ulang jawaban tersimpan tidak mengurangi jatah. Ganti kode di `.env` lalu buat ulang API dan worker untuk mencabut akses kode sebelumnya.
+
+```sh
+docker compose up -d --no-deps --no-build api worker
+```
+
+### Cadangan dengan gateway terpisah
+
+Pertahankan `AI_MODE=coding` dan kunci jalur utama. Isi ketiga variabel ini menggunakan layanan OpenAI-compatible yang terpisah dari gateway utama.
+
+| Variabel | Nilai |
+|---|---|
+| `BACKUP_URL` | Base URL HTTPS, misalnya `https://api.example.com/v1` |
+| `BACKUP_MODEL` | ID model yang mendukung chat teks non-streaming untuk tugas coding |
+| `BACKUP_API_KEY` | API key milik koneksi cadangan |
+
+Jalankan `docker compose up -d --no-deps --no-build worker`. Pilih model **Automatic** (`trail-text`) dan **Simulate primary 503** di Playground. Timeline harus berpindah ke **External backup** dan jurnal mencatat satu debit. Untuk konfigurasi ini, kegagalan koneksi saat membuka koneksi TCP atau HTTP 503 yang menyatakan permintaan belum diproses mengizinkan satu percobaan cadangan. Putus setelah pengiriman, timeout yang ambigu, dan HTTP 503 tanpa konfirmasi masuk status **Needs review**. Jika tiga variabel kosong, alias memakai cadangan di gateway utama.
+
+### Membuktikan transaksi sandbox
+
+1. Untuk **Midtrans**, isi `PAYMENT_MODE=midtrans` dan `MIDTRANS_SERVER_KEY` dengan Server Key dari dashboard **Sandbox**. Atur **Payment Notification URL** ke `https://<domain>/webhooks/midtrans`. Gunakan **Open Midtrans simulator** dari order pending. [QRIS Midtrans](https://docs.midtrans.com/reference/qris) · [Notifikasi Midtrans](https://docs.midtrans.com/docs/https-notification-webhooks)
+2. Untuk **SumoPod**, isi `PAYMENT_MODE=sandbox`, `SUMOPOD_API_KEY`, dan `SUMOPOD_WEBHOOK_TOKEN` dari proyek Sandbox. Atur webhook ke `https://<domain>/webhooks/sumopod` pada **Managed Payment → Settings → Webhook**. Gunakan link pembayaran dari order pending. [Managed Payment Sandbox](https://docs.sumopod.com/guides/managed-payment/create-managed-payment) · [Webhook SumoPod](https://docs.sumopod.com/guides/managed-payment/integrate-managed-payment)
+3. Setelah memilih salah satu mode, buat ulang API dengan `docker compose up -d --no-deps --no-build api`. Buat order baru dan salin ID serta referensinya. Catat saldo awal, selesaikan transaksi sandbox, dan cek satu baris kredit pada **Balance**. Kirim ulang event sukses yang sama dari riwayat pengiriman webhook, atau putar ulang payload notifikasi asli beserta autentikasinya dari lingkungan privat. Pastikan status tetap **Completed**, referensi tetap sama, dan saldo serta jumlah transaksi tetap.
+
+Mode pembayaran berlaku per instans. Selesaikan order uji sebelum mengganti mode. Tes Go memverifikasi kontrak request dan webhook dengan data simulasi. Untuk menjalankan verifikasi PostgreSQL kedua adaptor, setel `PAYMENT_TEST_DATABASE_URL` ke database PostgreSQL kosong yang dikhususkan untuk pengujian, lalu jalankan `cd backend && go test -v ./...`.
+
+## Uji domain publik
+
+Sambungkan Cloudflare Tunnel ke `http://127.0.0.1:8787` pada server dan gunakan `PUBLIC_URL=auto` agar aplikasi membuat tautan berdasarkan host HTTPS publik. Dengan pembayaran simulasi, AI eksternal, dan batas demo aktif, jalankan `node tests/smoke-public.mjs` dengan `PUBLIC_URL` berisi origin HTTPS dan `AI_DEMO_CODE` berisi kode demo. Tes membuat akun uji, menghabiskan dua slot AI, mencabut API key uji, dan menghentikan container yang dibuatnya.
+
+Untuk mengulang uji kuota dan operator tanpa pembelian AI, siapkan Chrome serta `npm --prefix web ci`. Gunakan database kosong pada proyek Compose `utguard`. Contoh shell Linux berikut memakai matriks kuota 4 per akun dan 5 untuk semua akun agar dua kondisi batas mudah diuji.
+
+```sh
+export COMPOSE_PROJECT_NAME=utguard UPTRAIL_PORT=18794 PUBLIC_URL=http://localhost:18794
+export PAYMENT_MODE=demo AI_MODE=demo AI_DEMO_CODE=uptrail-local-test-only
+export AI_DEMO_ACCOUNT_DAILY=4 AI_DEMO_TOTAL_DAILY=5
+docker compose up -d --build
+node tests/public-demo.mjs
+```
+
 Permintaan sinkron dibatasi 20 detik. Jika klien mendapat HTTP 504, gunakan ID dari header `X-Uptrail-Job` di `GET /api/jobs/{id}`. Worker masih bisa menyelesaikan permintaan yang sama. Lihat [contoh klien](../REVIEW.md#api-dan-batas-demo) dan [alur asinkron](pemulihan.md).
 
 ## Pemulihan operator
+
+Daftarkan akun yang akan menjadi operator dan pastikan kamu menguasai kredensial akunnya. Beri hak akses dari VPS atau host Compose.
+
+```sh
+docker compose exec -T api /app grant-operator email@example.com
+```
+
+Buka **AI Recovery → Operator queue** atau kunjungi `/#operator` setelah masuk dengan akun tersebut. Antrean menampilkan nominal yang dicadangkan, jejak percobaan, dan keputusan terbaru. Isi catatan pemeriksaan untuk mengonfirmasi kegagalan atau membuat job pengganti. Keputusan tersimpan dalam transaksi yang sama dengan pelepasan atau pemindahan cadangan. Untuk mencabut akses, jalankan perintah yang sama dengan `revoke-operator`.
 
 | Status | Tindakan |
 |---|---|

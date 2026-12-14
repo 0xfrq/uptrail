@@ -6,6 +6,10 @@ x-database: &database
   DATABASE_URL: postgres://uptrail:${DB_PASSWORD:-uptrail_local}@db:5432/uptrail?sslmode=disable
   GOMEMLIMIT: 44MiB
   GOMAXPROCS: 1
+x-ai-quota: &ai-quota
+  AI_DEMO_CODE: ${AI_DEMO_CODE:-}
+  AI_DEMO_ACCOUNT_DAILY: ${AI_DEMO_ACCOUNT_DAILY:-8}
+  AI_DEMO_TOTAL_DAILY: ${AI_DEMO_TOTAL_DAILY:-40}
 x-runtime: &runtime
   image: uptrail-local:1
   pull_policy: never
@@ -51,7 +55,7 @@ services:
     ports: ["127.0.0.1:${UPTRAIL_PORT:-8787}:8787"]
     networks: [default, sites]
     environment:
-      <<: *database
+      <<: [*database, *ai-quota]
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8787}
       PAYMENT_MODE: ${PAYMENT_MODE:-demo}
       AI_MODE: ${AI_MODE:-demo}
@@ -64,7 +68,7 @@ services:
     <<: *runtime
     command: [worker]
     environment:
-      <<: *database
+      <<: [*database, *ai-quota]
       AI_MODE: ${AI_MODE:-demo}
       PRIMARY_URL: ${PRIMARY_URL:-}
       CODING_API_KEY: ${CODING_API_KEY:-${OPENCODE_TOKEN:-}}

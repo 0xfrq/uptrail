@@ -852,3 +852,19 @@ pre {
     gap: 14px;
   }
 }
+.ai-access {
+  margin-block: 14px;
+}
+.ai-access label {
+  max-width: 26rem;
+}
+.operator > section {
+  margin-top: 20px;
+}
+.operator-timeline {
+  margin: 14px 0;
+  padding-left: 20px;
+}
+.operator-timeline li {
+  padding: 6px 0;
+}

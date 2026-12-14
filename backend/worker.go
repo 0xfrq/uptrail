@@ -23,7 +23,11 @@ func worker() {
 	if aiMode == "opencode" && codingKey() == "" {
 		log.Fatal("CODING_API_KEY missing")
 	}
-	providers := [2]provider{configured("PRIMARY", "Aruna"), configured("BACKUP", "Banyu")}
+	backupName := "Banyu"
+	if aiMode == "opencode" {
+		backupName = "External backup"
+	}
+	providers := [2]provider{configured("PRIMARY", "Aruna"), configured("BACKUP", backupName)}
 	go deliverResults()
 	c := singleton(91718)
 	defer c.Close()
@@ -67,7 +71,7 @@ func workOne(c *sql.Conn, providers [2]provider) error {
 	}
 	var ms []message
 	if aiMode == "opencode" {
-		providers = goProviders(model)
+		providers = goProviders(model, providers[1])
 	}
 	if e = json.Unmarshal(raw, &ms); e != nil {
 		return e

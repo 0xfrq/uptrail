@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react'
 import { api, promptMessages, type Delivery, type Job, type Props } from './api'
 import { useLocale } from './locale'
+import AIAccess from './ai-access'
 import { Badge, useDetail } from './shared'
 import './recovery.css'
 
@@ -105,7 +106,11 @@ function Drill({ cfg, busy, d, run }: Props) {
             {t('Isi saldo untuk uji', 'Top up to test')} · {money(cfg.price)}
           </a>
         ) : (
-          <button className="primary" disabled={busy} onClick={start}>
+          <button
+            className="primary"
+            disabled={busy || !!(d.ai_access && (!d.ai_access.granted || !d.ai_access.remaining))}
+            onClick={start}
+          >
             {busy
               ? t('Menyiapkan job…', 'Preparing job…')
               : t('Jalankan uji', 'Run test') + ' · ' + money(cfg.price)}
@@ -445,6 +450,11 @@ export default function Recovery(props: Props) {
         <span>
           {t('Saldo tersedia', 'Available balance')} <b className="green">{money(d.available)}</b>
         </span>
+        {d.operator && (
+          <a className="text" href="#operator">
+            {t('Antrean operator', 'Operator queue')}
+          </a>
+        )}
       </div>
       {id ? (
         job ? (
@@ -463,6 +473,7 @@ export default function Recovery(props: Props) {
         )
       ) : (
         <>
+          <AIAccess access={d.ai_access} busy={props.busy} run={props.run} />
           <Drill {...props} />
           <History {...props} />
         </>

@@ -1,5 +1,11 @@
 // Only translate application messages. Keep user input, answers and receipts verbatim.
 const english: Record<string, string> = {
+  'Masukkan kode akses demo untuk menjalankan AI.': 'Enter your demo access code to run AI.',
+  'Kode akses demo tidak valid.': 'Invalid demo access code.',
+  'Koneksi ke gateway gagal sebelum permintaan dikirim.': 'Could not connect to the gateway before sending the request.',
+  'Jatah AI harian habis. Coba lagi setelah tengah malam UTC.':
+    'The daily AI allowance is used up. Try again after midnight UTC.',
+  'Isi alasan keputusan dalam 1–400 byte.': 'Enter a decision note of 1–400 bytes.',
   'Email atau kata sandi salah.': 'Incorrect email or password.',
   'Email sudah terdaftar. Silakan masuk.': 'Email already registered. Please sign in.',
   'Gunakan email valid dan kata sandi 8–72 byte.':

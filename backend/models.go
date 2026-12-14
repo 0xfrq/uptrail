@@ -1,5 +1,7 @@
 package main
 
+const codingBase = "https://opencode.ai/inference/go/openai/v1"
+
 // Keep the stored queue identifier stable for jobs created by older workers.
 func publicMode(mode string) string {
 	if mode == "opencode" {
@@ -33,7 +35,7 @@ func validModel(id string) bool {
 func catalog() []M {
 	list := []modelSpec{{alias, "trail-text"}}
 	if aiMode == "opencode" {
-		list[0].label = "Otomatis · GLM → MiMo"
+		list[0].label = "Otomatis"
 		list = append(list, goModels...)
 	}
 	out := make([]M, 0, len(list))
@@ -42,7 +44,7 @@ func catalog() []M {
 	}
 	return out
 }
-func goProviders(model string) [2]provider {
+func goProviders(model string, backup provider) [2]provider {
 	a, b := 0, 1
 	for i, s := range goModels {
 		if model == s.id {
@@ -54,7 +56,10 @@ func goProviders(model string) [2]provider {
 	}
 	route := func(i int) provider {
 		m := goModels[i]
-		return provider{m.label, "https://opencode.ai/inference/go/openai/v1", m.id, codingKey()}
+		return provider{m.label, codingBase, m.id, codingKey()}
+	}
+	if model == alias && backup.base != "" {
+		return [2]provider{route(a), backup}
 	}
 	return [2]provider{route(a), route(b)}
 }
