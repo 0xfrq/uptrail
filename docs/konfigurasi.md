@@ -19,7 +19,7 @@ Dokumentasi provider mencakup [pembuatan pembayaran SumoPod](https://docs.sumopo
 ## Model AI
 
 - `AI_MODE=demo` menghasilkan jawaban lokal deterministik. Gunakan ini saat menilai alur tanpa mengonsumsi kuota.
-- `AI_MODE=opencode` memerlukan `OPENCODE_TOKEN` untuk penggunaan coding privat. Lihat [pengaturan model](../backend/models.go). Pada uji fallback, pemrosesan utama sengaja dilewati dan model cadangan memakai kuota provider. Periksa [ketentuan dan penggunaan OpenCode Go](https://opencode.ai/docs/console/go/) sebelum mengaktifkannya.
+- `AI_MODE=coding` memakai `CODING_API_KEY` pada worker di lingkungan privat. Lihat [katalog model dan tujuan pengiriman](../backend/models.go). Pastikan izin penggunaan dan kuota mencukupi. Saat menguji gangguan 503, hanya model cadangan yang menerima pesan dan memakai kuota.
 - `AI_MODE=openai` memakai dua koneksi OpenAI-compatible. Isi `PRIMARY_URL`, `PRIMARY_MODEL`, `PRIMARY_API_KEY` serta pasangan `BACKUP_URL`, `BACKUP_MODEL`, `BACKUP_API_KEY`. Pakai base URL HTTPS tanpa akhiran `/chat/completions`. Kedua model harus mendukung percakapan teks non-streaming.
 
 Permintaan sinkron dibatasi 20 detik. Jika klien mendapat HTTP 504, gunakan ID dari header `X-Uptrail-Job` di `GET /api/jobs/{id}`. Worker masih bisa menyelesaikan permintaan yang sama. Lihat [contoh klien](../REVIEW.md#api-dan-batas-demo) dan [alur asinkron](pemulihan.md).

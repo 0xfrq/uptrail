@@ -2,29 +2,29 @@
 
 **Model sudah menjawab. Koneksi putus sebelum penerima sempat membalas. Apakah pengguna akan ditagih lagi?**
 
-[Tonton uji 30 detik](film/recovery.mp4) · [Periksa bukti JSON](film/recovery/evidence.json) · [Lihat arsitektur](docs/arsitektur.md) · [Ulangi pengujian](docs/pemulihan.md)
+[Tonton uji 30 detik](demo/recovery.mp4) · [Periksa bukti JSON](demo/recovery/evidence.json) · [Lihat arsitektur](docs/arsitektur.md) · [Ulangi pengujian](docs/pemulihan.md)
 
 Uptrail adalah prototipe cloud untuk seleksi magang SumoPod. Pengguna bisa mendaftar, mengisi saldo rupiah, menjalankan container, dan membeli respons AI. Saya berfokus pada pekerjaan otomatis yang terhenti saat layanan AI atau aplikasi penerima bermasalah.
 
-Dalam [rekaman ini](film/recovery.mp4), jalur utama mendapat simulasi HTTP 503 sebelum pemrosesan. MiMo V2.6 Flash melalui OpenCode Go menjawab. Kotak masuk menyimpan hasil, lalu sengaja memutus koneksi. Setelah memuat ulang halaman, pengguna mengirim kembali hasil yang tersimpan. Penerima mengenali ID job dan mengembalikan tanda terima yang sama. Jurnal mencatat satu debit uji Rp500.
+Dalam [rekaman ini](demo/recovery.mp4), jalur utama mendapat simulasi HTTP 503 sebelum pemrosesan. Model cadangan memberikan jawaban asli. Kotak masuk menyimpan hasil, lalu sengaja memutus koneksi. Setelah memuat ulang halaman, pengguna mengirim kembali hasil yang tersimpan. Penerima mengenali ID job dan mengembalikan tanda terima yang sama. Jurnal mencatat satu debit uji Rp500.
 
 ## Jalankan secara lokal
 
-Gunakan Docker Engine Linux dengan API minimal 1.45, socket di `/var/run/docker.sock`, Compose v2 dan koneksi internet untuk build awal. Mode demo bawaan memakai dua provider AI serta QRIS simulasi tanpa kredensial eksternal.
+Gunakan Docker Engine Linux dengan API minimal 1.45, socket di `/var/run/docker.sock`, Compose dan koneksi internet untuk build awal. Mode demo bawaan memakai dua provider AI serta QRIS simulasi tanpa kredensial eksternal.
 
 ```sh
 docker compose up -d --build
 ```
 
-1. Buka [Uptrail](http://localhost:8787/#ai/pemulihan). Daftar, isi saldo Rp1.000, cek status menunggu, lalu klik **Simulasikan pembayaran**.
-2. Klik **Uji pemulihan hasil AI** dan pilih **Konfirmasi terputus**. Jalankan uji, catat tanda terima dan muat ulang halaman.
+1. Buka [Uptrail](http://localhost:8787). Daftar, isi saldo Rp1.000, cek status menunggu, lalu klik **Simulasikan pembayaran**.
+2. Buka **Pemulihan AI** dari menu utama dan pilih **Konfirmasi terputus**. Jalankan uji, catat tanda terima dan muat ulang halaman.
 3. Klik **Kirim ulang hasil · Rp0** lalu **Bandingkan isi kiriman**. Lihat kode HTTP 200 pada kiriman kedua, cek debit di Saldo dan unduh JSON.
 4. Ulangi dengan **Penerima offline**. Pada percobaan pertama, kotak masuk menjawab HTTP 503 sebelum menyimpan. Setelah dikirim ulang, HTTP 201 menandai tanda terima baru. Saldo Rp0 tetap bisa dipakai untuk mengirim ulang.
 5. Di **Deployments**, pilih Studio Palet, buat deployment, tunggu pemeriksaan kesehatan lalu buka URL dan buat palet dari kode warna. Hentikan container melalui konsol setelah selesai.
 
 Skema diterapkan saat startup. Untuk menjalankan migrasi lagi gunakan `docker compose exec api /app migrate`. Akhiri dengan `docker compose down` setelah menghentikan container pengguna dari konsol.
 
-![Dua percobaan AI dan dua pengiriman dengan satu debit](film/recovery/match.png)
+![Dua percobaan AI dan dua pengiriman dengan satu debit](demo/recovery/match.png)
 
 ## Yang bisa diperiksa di kode
 
@@ -49,6 +49,6 @@ curl -sS http://localhost:8787/v1/chat/completions \
   -d '{"model":"trail-text","messages":[{"role":"user","content":"Tulis cron untuk 09.00 WIB di server UTC."}]}'
 ```
 
-Untuk pekerjaan asinkron, lihat [kontrak pengiriman dan pemulihan](docs/pemulihan.md). Harga uji berlaku per respons sukses. Dua model OpenCode dalam klip memakai satu gateway dan berbagi kuota. Penerima contoh berjalan sebagai layanan HTTP internal yang berbagi PostgreSQL dengan aplikasi. Tujuannya tetap.
+Untuk pekerjaan asinkron, lihat [kontrak pengiriman dan pemulihan](docs/pemulihan.md). Harga uji berlaku per respons sukses. Dua model eksternal dalam klip memakai satu gateway dan berbagi kuota. Penerima contoh berjalan sebagai layanan HTTP internal yang berbagi PostgreSQL dengan aplikasi. Tujuannya tetap.
 
-Konfigurasi opsional ada di [.env.example](.env.example). Mode AI `openai` menerima dua koneksi OpenAI-compatible. Mode `opencode` memerlukan token pemilik di server privat. Pembayaran `sandbox` memakai kunci SumoPod dan token webhook di `/webhooks/sumopod`. Mode `midtrans` memakai Server Key Sandbox dan endpoint `/webhooks/midtrans`. Kedua sandbox pembayaran belum diuji dengan kredensial merchant. Gunakan mode demo untuk penilaian. Batasi akses ke komputer uji karena executor memegang Docker socket dan saldo simulasi dapat dibuat bebas.
+Konfigurasi opsional ada di [.env.example](.env.example). Mode AI `openai` menerima dua koneksi OpenAI-compatible. Mode `coding` memerlukan `CODING_API_KEY` di server privat. Pembayaran `sandbox` memakai kunci SumoPod dan token webhook di `/webhooks/sumopod`. Mode `midtrans` memakai Server Key Sandbox dan endpoint `/webhooks/midtrans`. Kedua sandbox pembayaran belum diuji dengan kredensial merchant. Gunakan mode demo untuk penilaian. Batasi akses ke komputer uji karena executor memegang Docker socket dan saldo simulasi dapat dibuat bebas.

@@ -135,7 +135,7 @@ function Answer({ text }: { text: string }) {
 }
 export default function Playground(props: Props) {
   const { d, cfg, run, busy, path } = props
-  const live = cfg.ai === 'opencode'
+  const live = cfg.ai === 'coding'
   const [model, setModel] = useState(cfg.model),
     [inbox, setInbox] = useState(false),
     [scenario, setScenario] = useState('normal'),
@@ -196,7 +196,7 @@ export default function Playground(props: Props) {
           <h2>{live ? 'Asisten coding' : 'Pesan baru'}</h2>
           {live ? (
             <label>
-              Model OpenCode Go
+              Model AI
               <select value={model} onChange={(e) => setModel(e.target.value)}>
                 {cfg.models.map((x) => (
                   <option key={x.id} value={x.id}>
@@ -264,7 +264,7 @@ export default function Playground(props: Props) {
                     ? '503 simulasi. Model cadangan menerima pesan sungguhan.'
                     : '503 simulasi. Banyu akan menjawab.'
                   : live
-                    ? 'Pesan dikirim ke OpenCode Go. Gunakan untuk tugas pemrograman.'
+                    ? 'Model eksternal memproses pesan ini. Gunakan untuk tugas pemrograman.'
                     : cfg.ai === 'demo'
                       ? 'Jawaban dan biaya memakai simulasi lokal.'
                       : 'Pesan dikirim ke provider eksternal.'}
@@ -315,12 +315,7 @@ export default function Playground(props: Props) {
                   <>
                     <div className="between">
                       <b>
-                        {j.provider} ·{' '}
-                        {j.mode === 'demo'
-                          ? 'Simulasi'
-                          : j.mode === 'opencode'
-                            ? 'OpenCode Go'
-                            : 'Eksternal'}
+                        {j.provider} · {j.mode === 'demo' ? 'Simulasi' : 'Eksternal'}
                       </b>
                       <CopyBtn label="Salin jawaban" value={j.result} />
                     </div>

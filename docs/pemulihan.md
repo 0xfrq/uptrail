@@ -2,11 +2,11 @@
 
 Bayangkan aplikasi penjadwalan sudah menerima jawaban AI. Koneksi putus sebelum aplikasi sempat membalas. Jika operator memanggil model lagi, ia membayar untuk jawaban yang sebenarnya sudah ada. Di Uptrail ia cukup mengirim ulang hasil lama. ID job tetap sama sehingga penerima bisa mengenali salinan kedua.
 
-[Klip uji 30 detik](../film/recovery.mp4) · [Bukti dari UI](../film/recovery/evidence.json) · [Arsitektur sistem](arsitektur.md)
+[Klip uji 30 detik](../demo/recovery.mp4) · [Bukti dari UI](../demo/recovery/evidence.json) · [Arsitektur sistem](arsitektur.md)
 
 ## Cara mencoba
 
-Jalankan `docker compose up -d --build` pada Docker Engine Linux, lalu buka [Pusat pemulihan](http://localhost:8787/#ai/pemulihan). Daftar, buat top-up Rp1.000 dan tekan **Simulasikan pembayaran**. Klik **Uji pemulihan hasil AI** dan pilih gangguan. Jika sudah di konsol, akses fitur yang sama dari **AI Playground**. Mode bawaan menggunakan AI dan saldo simulasi. Model yang dipakai terlihat pada jejak permintaan.
+Jalankan `docker compose up -d --build` pada Docker Engine Linux, lalu buka [Pusat pemulihan](http://localhost:8787/#ai/pemulihan). Daftar, buat top-up Rp1.000 dan tekan **Simulasikan pembayaran**. Klik **Uji pemulihan hasil AI** dan pilih gangguan. Menu **Pemulihan AI** selalu tersedia di konsol, termasuk saat belum ada pengiriman. Mode bawaan menggunakan AI dan saldo simulasi. Model yang dipakai terlihat pada jejak permintaan.
 
 | Yang dipilih | Pengiriman awal | Sesudah klik **Kirim ulang hasil · Rp0** |
 |---|---|---|
@@ -14,7 +14,7 @@ Jalankan `docker compose up -d --build` pada Docker Engine Linux, lalu buka [Pus
 | Konfirmasi terputus | Kotak masuk melakukan commit lalu menutup koneksi tanpa respons. Tanda terima sudah ada. | HTTP 200. ID tanda terima sama. |
 | Kirim hasil ke kotak masuk Uptrail di formulir biasa | Penerima aktif menyimpan satu hasil, lalu membalas HTTP 201. | Tombol kirim ulang tidak muncul untuk pengiriman terkonfirmasi. |
 
-Pada dua uji pertama di mode demo dan OpenCode, jalur AI utama mendapat simulasi 503 sebelum diproses. Model cadangan menyelesaikan job. Pada mode OpenAI-compatible, gangguan pengiriman tetap tersedia dan permintaan AI memakai routing normal. Pada semua mode, harga yang dilihat pelanggan adalah Rp500 untuk satu jawaban sukses. Harga provider sebenarnya dapat berbeda.
+Pada dua uji pertama dalam mode `demo` dan `coding`, jalur AI utama mendapat simulasi 503 sebelum diproses. Model cadangan menyelesaikan job. Pada mode OpenAI-compatible, gangguan pengiriman tetap tersedia dan permintaan AI memakai routing normal. Pada semua mode, harga yang dilihat pelanggan adalah Rp500 untuk satu jawaban sukses. Harga provider sebenarnya dapat berbeda.
 
 ## Mekanisme
 
@@ -78,10 +78,10 @@ curl -sS "$BASE/api/jobs/$JOB" -H "Authorization: Bearer $UPTRAIL_KEY"
 
 | Pemeriksaan | Hasil yang diamati |
 |---|---|
-| [Klip OpenCode Go](../film/recovery.mp4) | Simulasi GLM 503, MiMo V2.6 Flash memberi jawaban asli. Satu debit jurnal #75 sebesar Rp500, dua pengiriman, tanda terima sama sesudah reload dan pengiriman ulang. |
+| [Klip uji AI eksternal](../demo/recovery.mp4) | Jalur utama mendapat simulasi 503 dan model cadangan memberi jawaban asli. Satu debit Rp500, dua pengiriman, tanda terima sama sesudah reload dan pengiriman ulang. |
 | [API pengiriman](../tests/recovery.mjs) | Pada setiap jenis gangguan, 8 POST bersamaan memberi 1 penerimaan dan 7 konflik. Hash, percobaan AI dan debit tetap. Akses akun kedua ditolak. |
 | Compose khusus pengujian | Inbox dihentikan. Pengiriman ulang diantrekan saat worker mati dan saldo Rp0. Setelah restart hasil diterima. Uji lain menghentikan worker dengan SIGKILL saat HTTP berlangsung. Setelah restart status kiriman belum terkonfirmasi dan pengguna berhasil memulihkannya. |
-| [Browser](../tests/recovery-browser.mjs) | Chrome menguji kedua gangguan, filter, muat ulang, unduhan JSON, debit dan salinan. Respons uji dengan isi salah memicu pesan kesalahan. Empat keadaan pada 10 lebar layar, dua tema dan 16 pemindaian axe tanpa temuan. |
+| [Browser](../tests/recovery-browser.mjs) | Chrome membuka Pemulihan AI dari menu utama di desktop dan ponsel, lalu menguji kedua gangguan, filter, muat ulang, unduhan JSON, debit dan salinan. Respons uji dengan isi salah memicu pesan kesalahan. Empat keadaan pada 13 lebar layar, dua tema dan 16 pemindaian axe tanpa temuan. |
 | [Regresi](../tests/api.mjs) dan [navigasi](../tests/quality.mjs) | Login, sesi, webhook ganda, harga, perebutan saldo, review setelah restart, Docker sehat dan gagal, SSE, pemulihan jaringan dan keyboard lulus di Compose terpisah. |
 | VPS lewat penerusan port SSH | API dan browser lulus pada build akhir. Duplikasi, dua skenario penerima, filter, debit, unduhan, dan perbandingan diuji dengan QRIS dan AI simulasi. Uji mematikan layanan dibatasi ke Compose lokal terpisah. |
 
@@ -96,4 +96,4 @@ node tests/recovery-browser.mjs
 docker compose down
 ```
 
-Pada host uji Windows, Docker berada di distro WSL Uptrail. Build memakai kompiler lokal dan image minimal yang dimasukkan ke daemon Docker. Build multi-stage dari nol pada host Linux baru belum diuji pada putaran ini. Pembayaran SumoPod dan Midtrans Sandbox masih memerlukan kredensial. Tidak ada klaim perlindungan dari gangguan seluruh gateway OpenCode karena kedua model memakai gateway yang sama.
+Pada host uji Windows, Docker berada di distro WSL Uptrail. Build memakai kompiler lokal dan image minimal yang dimasukkan ke daemon Docker. Build multi-stage dari nol pada host Linux baru belum diuji pada putaran ini. Pembayaran SumoPod dan Midtrans Sandbox masih memerlukan kredensial. Tidak ada klaim perlindungan dari gangguan seluruh gateway karena kedua model memakai gateway yang sama.

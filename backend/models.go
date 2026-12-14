@@ -1,6 +1,12 @@
 package main
 
-import "os"
+// Keep the stored queue identifier stable for jobs created by older workers.
+func publicMode(mode string) string {
+	if mode == "opencode" {
+		return "coding"
+	}
+	return mode
+}
 
 type modelSpec struct{ id, label string }
 
@@ -32,7 +38,7 @@ func catalog() []M {
 	}
 	out := make([]M, 0, len(list))
 	for _, m := range list {
-		out = append(out, M{"id": m.id, "name": m.label, "object": "model", "owned_by": "uptrail", "created": 1790000000, "price_idr": price, "mode": aiMode})
+		out = append(out, M{"id": m.id, "name": m.label, "object": "model", "owned_by": "uptrail", "created": 1790000000, "price_idr": price, "mode": publicMode(aiMode)})
 	}
 	return out
 }
@@ -48,7 +54,7 @@ func goProviders(model string) [2]provider {
 	}
 	route := func(i int) provider {
 		m := goModels[i]
-		return provider{m.label, "https://opencode.ai/inference/go/openai/v1", m.id, os.Getenv("OPENCODE_TOKEN")}
+		return provider{m.label, "https://opencode.ai/inference/go/openai/v1", m.id, codingKey()}
 	}
 	return [2]provider{route(a), route(b)}
 }

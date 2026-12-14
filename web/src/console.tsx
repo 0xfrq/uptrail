@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useState, useEffect, useRef } from 'react'
-import { Wallet, Server, Terminal, LogOut, X } from 'lucide-react'
+import { Wallet, Server, Terminal, RefreshCcw, LogOut, X } from 'lucide-react'
 import { Brand, Theme, Mode } from './main'
 import { api, ApiError, type Config, type Data } from './api'
 import Saldo from './saldo'
@@ -12,6 +12,7 @@ const pages = [
   ['saldo', 'Saldo', Wallet],
   ['deployments', 'Deployments', Server],
   ['ai', 'AI Playground', Terminal],
+  ['ai/pemulihan', 'Pemulihan AI', RefreshCcw],
 ] as const
 type AppProps = {
   d: Data
@@ -26,8 +27,9 @@ export default function Console({ d, cfg, hash, refresh, offline, clearSession }
     [msg, setMsg] = useState('')
   const titleRef = useRef<HTMLHeadingElement>(null)
   const path = hash.slice(1).split('/')
-  const [slug, title] = pages.find((p) => p[0] === path[0]) || pages[0]
-  const recovering = slug === 'ai' && path[1] === 'pemulihan'
+  const recovering = path[0] === 'ai' && path[1] === 'pemulihan'
+  const route = recovering ? 'ai/pemulihan' : path[0]
+  const [slug, title] = pages.find((p) => p[0] === route) || pages[0]
   const heading = recovering ? 'Pusat pemulihan' : path[0] === 'bayar' ? 'Detail pembayaran' : title
   useEffect(() => {
     setMsg('')

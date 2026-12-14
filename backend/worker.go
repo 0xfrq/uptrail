@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
-	"os"
 )
 
 // Keep the lock and all worker writes on the same connection. Losing it
@@ -21,8 +20,8 @@ func singleton(lock int) *sql.Conn {
 	return c
 }
 func worker() {
-	if aiMode == "opencode" && os.Getenv("OPENCODE_TOKEN") == "" {
-		log.Fatal("OPENCODE_TOKEN missing")
+	if aiMode == "opencode" && codingKey() == "" {
+		log.Fatal("CODING_API_KEY missing")
 	}
 	providers := [2]provider{configured("PRIMARY", "Aruna"), configured("BACKUP", "Banyu")}
 	go deliverResults()
@@ -39,7 +38,7 @@ func worker() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	log.Printf("AI %s ready", aiMode)
+	log.Printf("AI %s ready", publicMode(aiMode))
 	for {
 		err = workOne(c, providers)
 		if errors.Is(err, sql.ErrNoRows) {

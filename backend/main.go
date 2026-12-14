@@ -215,8 +215,11 @@ func state(w http.ResponseWriter, r *http.Request, uid string) error {
 	}
 	return sendSnapshot(w, r, data)
 }
+func codingKey() string {
+	return env("CODING_API_KEY", os.Getenv("OPENCODE_TOKEN"))
+}
 func config() M {
-	return M{"payment": payMode, "ai": aiMode, "model": alias, "models": catalog(), "price": price}
+	return M{"payment": payMode, "ai": publicMode(aiMode), "model": alias, "models": catalog(), "price": price}
 }
 func endpoints() {
 	events := &updates{clients: make(map[chan struct{}]string)}
@@ -292,6 +295,9 @@ func main() {
 	if err = migrate(); err != nil {
 		log.Fatal(err)
 	}
+	if aiMode == "coding" {
+		aiMode = "opencode"
+	}
 	if aiMode != "demo" && aiMode != "openai" && aiMode != "opencode" {
 		log.Fatal("AI_MODE invalid")
 	}
@@ -318,7 +324,7 @@ func main() {
 		default:
 			log.Fatal("PAYMENT_MODE invalid")
 		}
-		log.Printf("Uptrail • payment=%s ai=%s", payMode, aiMode)
+		log.Printf("Uptrail • payment=%s ai=%s", payMode, publicMode(aiMode))
 		endpoints()
 		srv := http.Server{Addr: ":8787", ReadTimeout: 10 * time.Second, WriteTimeout: 35 * time.Second, IdleTimeout: 45 * time.Second, Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("X-Content-Type-Options", "nosniff")

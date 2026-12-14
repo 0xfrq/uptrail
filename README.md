@@ -1,4 +1,4 @@
-# Uptrail v2
+# Uptrail
 
 Uptrail adalah prototipe cloud untuk seleksi magang SumoPod. Pengguna bisa membuat akun, mengisi saldo rupiah, menjalankan container Docker, dan membeli respons AI lewat Playground atau API.
 
@@ -8,23 +8,23 @@ Uptrail adalah prototipe cloud untuk seleksi magang SumoPod. Pengguna bisa membu
 
 ## Demo pemulihan · 30 detik
 
-Dalam rekaman ini, jalur utama mendapat simulasi HTTP 503 sebelum pemrosesan. MiMo V2.6 Flash menjawab melalui OpenCode Go. Kotak masuk menyimpan jawaban lalu memutus koneksi. Setelah pengguna memuat ulang halaman dan mengirim ulang, jurnal tetap mencatat **satu debit Rp500**.
+Dalam rekaman ini, jalur utama mendapat simulasi HTTP 503 sebelum pemrosesan. Model cadangan memberikan jawaban asli. Kotak masuk menyimpan jawaban lalu memutus koneksi. Setelah pengguna memuat ulang halaman dan mengirim ulang, jurnal tetap mencatat **satu debit Rp500**.
 
-https://github.com/user-attachments/assets/6baa59f6-b77d-4eb6-841e-8c13de5b6ebd
+https://github.com/user-attachments/assets/b81142ba-4b85-4853-95a4-1751e94e40cb
 
-[Bukti transaksi JSON](film/recovery/evidence.json) · [Lihat hasil dan tanda terima](film/recovery/match.png) · [MP4 asli](film/recovery.mp4)
+[Bukti transaksi JSON](demo/recovery/evidence.json) · [Lihat hasil dan tanda terima](demo/recovery/match.png) · [MP4 asli](demo/recovery.mp4)
 
 ## Tur produk · 90 detik
 
 Ikuti satu akun dari pendaftaran dan top-up QRIS simulasi sampai deployment Studio Palet, pembuatan API key, permintaan AI, dan pengecekan biaya di jurnal.
 
-https://github.com/user-attachments/assets/c998ac6c-6b4f-491f-b963-3c82042d0504
+https://github.com/user-attachments/assets/01eb55d9-3533-4437-927d-b397c56d3bde
 
-[MP4 asli 1080p](film/demo.mp4) · [Kode dan cara membuat video](film/README.md)
+[MP4 asli 1080p](demo/demo.mp4) · [Kode dan cara membuat video](demo/README.md)
 
 ## Jalankan secara lokal
 
-Siapkan Docker Engine Linux dengan API minimal 1.45, Docker Compose v2, dan socket di `/var/run/docker.sock`. Build pertama membutuhkan internet. Mode demo bawaan bisa berjalan tanpa akun provider atau API key eksternal.
+Siapkan Docker Engine Linux dengan API minimal 1.45, Docker Compose, dan socket di `/var/run/docker.sock`. Build pertama membutuhkan internet. Mode demo bawaan bisa berjalan tanpa akun provider atau API key eksternal.
 
 ```sh
 git clone https://github.com/0xfrq/uptrail.git
@@ -34,8 +34,8 @@ docker compose up -d --build
 
 1. Buka [Uptrail](http://localhost:8787), daftar, lalu buat top-up Rp1.000. Periksa status menunggu dan pilih **Simulasikan pembayaran**.
 2. Di **Deployments**, jalankan **Studio Palet**. Buka URL setelah status berubah menjadi **Berjalan**. Masukkan kode warna dan periksa hasilnya.
-3. Di **AI Playground**, buat API key atau langsung kirim satu pesan. Setiap respons sukses menggunakan Rp500 dari saldo uji.
-4. Buka [Pusat pemulihan](http://localhost:8787/#ai/pemulihan), pilih **Konfirmasi terputus**, lalu **Jalankan uji · Rp500**. Catat ID tanda terima dan muat ulang halaman.
+3. Di **AI Playground**, kirim satu pesan. Kamu juga bisa membuat API key untuk mencoba API. Setiap respons sukses menggunakan Rp500 dari saldo uji.
+4. Buka [**Pemulihan AI**](http://localhost:8787/#ai/pemulihan) dari menu utama. Pilih **Konfirmasi terputus** lalu klik **Jalankan uji · Rp500**. Catat ID tanda terima dan muat ulang halaman.
 5. Saat saldo Rp0, klik **Kirim ulang hasil · Rp0**. Pilih **Bandingkan isi kiriman**, lalu **Lihat debit** untuk mencocokkan hasil dengan transaksi.
 
 Skema diterapkan otomatis saat startup. Untuk mengulang migrasi, jalankan `docker compose exec api /app migrate`. Hentikan deployment dari konsol sebelum menjalankan `docker compose down` agar container pengguna ikut berhenti. Volume PostgreSQL tetap tersimpan.
@@ -55,6 +55,6 @@ Skema diterapkan otomatis saat startup. Untuk mengulang migrasi, jalankan `docke
 
 Pada [uji pengiriman paralel](tests/recovery.mjs), delapan permintaan kirim ulang untuk percobaan yang sama menghasilkan satu penerimaan dan tujuh konflik. [Tes browser](tests/recovery-browser.mjs) juga memeriksa isi kiriman, tanda terima, nominal debit, tema dan layar kecil. [Panduan pengujian](docs/pemulihan.md) menjelaskan cara mengulang skenario saat penerima atau worker berhenti.
 
-Demo bawaan memakai Aruna dan Banyu sebagai provider simulasi. Rekaman OpenCode Go menggunakan dua model pada gateway yang sama. Gangguan seluruh gateway tetap dapat berdampak pada keduanya. Kotak masuk demo menggunakan layanan HTTP internal dan berbagi PostgreSQL dengan aplikasi.
+Mode demo memakai dua model simulasi. Rekaman menggunakan dua model eksternal pada satu gateway. Gangguan seluruh gateway tetap dapat berdampak pada keduanya. Kotak masuk demo menggunakan layanan HTTP internal dan berbagi PostgreSQL dengan aplikasi.
 
 Pembayaran SumoPod dan Midtrans Sandbox masih menunggu pengujian dengan kredensial merchant. Lihat [konfigurasi provider dan pemulihan operator](docs/konfigurasi.md) serta [.env.example](.env.example). Gunakan lingkungan privat untuk provider berbayar karena saldo simulasi dapat dibuat bebas dan executor memiliki akses ke Docker socket.

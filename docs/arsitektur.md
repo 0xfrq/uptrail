@@ -18,7 +18,7 @@ flowchart LR
   P <--> W["Worker AI"]
   W -->|HTTP, ID job tetap| I["Kotak masuk internal"]
   I -->|Tanda terima unik| P
-  W -->|HTTPS, kunci server| O["OpenCode Go<br/>4 model coding"]
+  W -->|HTTPS, kunci server| O["Gateway AI<br/>4 model coding"]
   P <--> E["Executor"]
   E -->|Docker socket| D["Docker Engine"]
   D -->|Image tetap| S["Container template<br/>jaringan internal"]
@@ -29,7 +29,7 @@ flowchart LR
 | Proses | Data dan hak akses |
 |---|---|
 | API | Menyajikan UI dan JSON, memverifikasi sesi atau key pelanggan, menerima konfigurasi pembayaran. Memeriksa kepemilikan mutasi dan data privat. |
-| Worker | Membaca model dari job, membuat request upstream dan menyelesaikan jurnal. Hanya service ini yang menerima OPENCODE_TOKEN. |
+| Worker | Membaca model dari job, membuat request upstream dan menyelesaikan jurnal. Hanya service ini yang menerima `CODING_API_KEY`. |
 | Inbox | Menerima salinan hasil melalui HTTP internal di port 8788. Memeriksa token per job dan isi, lalu menyimpan satu salinan per ID. Tidak menerima key AI atau akses Docker. |
 | Executor | Satu-satunya service dengan Docker socket. Nama container diturunkan dari ID acak. Pengguna tidak dapat menentukan image, perintah, port host, environment bebas atau volume. |
 | Redis | Pemetaan hash cookie ke akun. Hilangnya sesi memerlukan login ulang. |
@@ -38,9 +38,9 @@ flowchart LR
 
 Akses Docker socket setara dengan hak administratif pada daemon demo. Di produksi, pisahkan host executor dan ganti credential database bersama dengan role per layanan. Jangan memublikasikan mode pembayaran simulasi yang memberi saldo gratis jika ada provider berbayar.
 
-## Memperbarui konsol v2
+## Pembaruan data konsol
 
-Browser mengambil konfigurasi dan data awal sekaligus dari `/api/bootstrap`. API menyetel `no-store` untuk respons pengguna. Berkas JS dan CSS dengan hash nama memakai cache immutable satu tahun dan Brotli bila diterima browser. Untuk data akun mulai 1.536 byte, API mendukung gzip berkecepatan tinggi. Konsol memuat Pusat pemulihan saat dibuka. Video disimpan terpisah dari aplikasi.
+Browser mengambil konfigurasi dan data awal sekaligus dari `/api/bootstrap`. API menyetel `no-store` untuk respons pengguna. Berkas JS dan CSS dengan hash nama memakai cache immutable satu tahun dan Brotli bila diterima browser. Untuk data akun mulai 1.536 byte, API mendukung gzip berkecepatan tinggi. Menu **Pemulihan AI** membuka `#ai/pemulihan`. Browser memuat kode halaman itu saat pertama kali dibuka. Video disimpan terpisah dari aplikasi.
 
 Trigger PostgreSQL mengirim `ut_changed` setelah transaksi pembayaran, deployment, key atau job berhasil. Satu listener API membagi sinyal menurut pemilik. `/api/events` menerima cookie sesi dan mengirim angka penanda saja. Beberapa sinyal dalam 70 ms digabung sebelum konsol membaca `/api/state`. Saat SSE terhubung, klien mengambil satu snapshot untuk menutup celah antara pemuatan awal dan pendaftaran listener. API memeriksa ulang sesi setiap 24 detik. Tab tersembunyi menutup sambungan dan menyinkronkan ulang saat terlihat. Gangguan SSE memicu pengambilan berkala setiap 4,5 detik sampai tersambung lagi.
 
@@ -60,7 +60,7 @@ sequenceDiagram
   participant A as API
   participant P as PostgreSQL
   participant W as Worker
-  participant O as OpenCode Go
+  participant O as Gateway AI
   B->>A: POST job + Idempotency-Key
   A->>P: Kunci akun, cek payload dan dana
   P-->>A: Commit reserved +500 dan job queued
@@ -82,7 +82,7 @@ sequenceDiagram
 
 Model pilihan dan skenario masuk ke hash idempotensi. Pengulangan permintaan yang sama pada akun yang sama mengembalikan ID semula. Pemakaian ulang key dengan payload berbeda menghasilkan HTTP 409. Endpoint sinkron memakai antrean yang sama dengan Playground. Batas tunggu HTTP 20 detik. Jika habis, periksa X-Uptrail-Job lewat GET /api/jobs/{id}. Worker masih bisa menyelesaikan job.
 
-### Routing OpenCode Go
+### Pemilihan model dalam mode `coding`
 
 | Nama dari GET /v1/models | Utama | Jika aman dicoba lagi |
 |---|---|---|
@@ -92,7 +92,7 @@ Model pilihan dan skenario masuk ke hash idempotensi. Pengulangan permintaan yan
 | kimi-k3 | Kimi K3 | MiMo V2.6 Flash |
 | minimax-m3.1-flash | MiniMax M3.1 Flash | MiMo V2.6 Flash |
 
-Katalog lokal membatasi model yang bisa diminta. Pilihan diperiksa terhadap [katalog OpenCode Go](https://opencode.ai/inference/go/v1/models) pada 13 Desember 2026. Worker mengirim User-Agent Uptrail-Code/1.0 dan x-opencode-session sesuai ID job ke endpoint chat completions. Respons dibatasi 2.048 token dan timeout 45 detik. Setiap job coding adalah satu percakapan mandiri. Baca [panduan Go](https://opencode.ai/docs/console/go/) untuk kuota, privasi dan karakteristik penggunaan klien coding. Jangan masukkan secret ke prompt. Teks permintaan dan jawaban disimpan di PostgreSQL.
+[Katalog lokal](../backend/models.go) membatasi pilihan model. Worker menyertakan ID job pada permintaan ke gateway. Batas setiap respons adalah 2.048 token dengan waktu tunggu 45 detik. Setiap job coding adalah satu percakapan mandiri. Jangan masukkan data rahasia ke dalam pesan. Uptrail menyimpan permintaan dan jawaban di PostgreSQL.
 
 Semua model tersebut melewati satu gateway dan kuota langganan. Gangguan menyeluruh di gateway atau habisnya kuota bersama tidak bisa diselesaikan dengan berganti model. Uji 503 dibuat di adaptor sebelum pengiriman. Hanya model kedua menerima prompt pada uji itu. Di luar fixture, kegagalan 503 memerlukan konfirmasi eksplisit belum diproses dari upstream sebelum failover. Kesalahan autentikasi, input dan kuota tidak dirutekan ulang.
 
@@ -131,4 +131,4 @@ Batas tiap container adalah 32 MiB, 0,2 CPU dan 32 PID. Root filesystem read-onl
 - [Reservasi dan retry](../backend/jobs.go) · [Worker](../backend/worker.go) · [Model](../backend/models.go) · [Adaptor](../backend/provider.go)
 - [Pengiriman](../backend/delivery.go) · [Penerima](../backend/inbox.go) · [Pusat pemulihan](../web/src/recovery.tsx) · [QRIS Midtrans](../backend/midtrans.go)
 - [Executor dan proxy](../backend/deploy.go) · [Aplikasi template](../backend/site/templates.go) · [Compose](../compose.yaml)
-- [Notifikasi](../backend/events.go) · [Penyajian aset](../backend/static.go) · [Konsol](../web/src/console.tsx) · [Studio video](../film/README.md)
+- [Notifikasi](../backend/events.go) · [Penyajian aset](../backend/static.go) · [Konsol](../web/src/console.tsx) · [Studio video](../demo/README.md)

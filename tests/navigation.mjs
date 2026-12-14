@@ -33,6 +33,7 @@ try {
       for (const [slug, selector] of [
         ['deployments', '.templates'],
         ['ai', 'textarea'],
+        ['ai/pemulihan', '.recovery'],
         ['saldo', '.wallet'],
       ]) {
         const ms = await p.evaluate(
@@ -59,7 +60,8 @@ try {
       .filter((x) => x.width === width && x.round > 0)
       .map((x) => x.ms)
       .sort((a, b) => a - b)
-    console.log({ width, warm: values.length, median: values[7], max: values.at(-1) })
+    const mid = values.length / 2
+    console.log({ width, warm: values.length, median: (values[mid - 1] + values[mid]) / 2, max: values.at(-1) })
   }
   mkdirSync('test-results', { recursive: true })
   writeFileSync('test-results/navigation.json', JSON.stringify(measurements, null, 2))

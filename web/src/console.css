@@ -624,6 +624,12 @@ pre {
   }
 }
 @media (max-width: 780px) {
+  .rail a {
+    flex: auto;
+    font-size: 0.85rem;
+    gap: 6px;
+    padding-inline: 4px;
+  }
   .balance,
   .split {
     grid-template-columns: 100%;
@@ -707,15 +713,8 @@ pre {
     width: 29px;
     height: 29px;
   }
-  .rail a {
-    font-size: 0.85rem;
-    padding: 0 4px;
-  }
   .rail a svg {
     display: none;
-  }
-  .rail nav a {
-    flex: auto;
   }
   .history .between {
     gap: 6px;
@@ -787,6 +786,18 @@ pre {
     font-size: 0.75rem;
   }
 }
+@media (max-width: 420px) {
+  .rail nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    padding-bottom: 4px;
+  }
+  .rail a {
+    min-height: 44px;
+    border-radius: 7px;
+  }
+}
 @media (max-width: 370px) {
   .panel textarea {
     min-height: 168px;
@@ -794,9 +805,6 @@ pre {
   .options {
     display: grid;
     grid-template-columns: 1fr 1fr;
-  }
-  .rail a {
-    font-size: 0.79rem;
   }
   .last .row {
     gap: 6px;

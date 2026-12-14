@@ -1,0 +1,61 @@
+{
+  "job_id": "job_a0f2ad05b254235ca4aae4b4",
+  "model": "trail-text",
+  "mode": "coding",
+  "scenario": "fallback",
+  "delivery_mode": "lost_ack",
+  "provider": "MiMo V2.6 Flash",
+  "attempts": [
+    {
+      "step": 1,
+      "reason": "Uji 503 sebelum pengiriman ke model.",
+      "status": "failed",
+      "category": "temporary",
+      "provider": "GLM 5.3 Flash",
+      "started_at": "2026-12-13T23:53:30.728949+00:00",
+      "updated_at": "2026-12-13T23:53:30.735619+00:00"
+    },
+    {
+      "step": 2,
+      "reason": "",
+      "status": "succeeded",
+      "category": "",
+      "provider": "MiMo V2.6 Flash",
+      "started_at": "2026-12-13T23:53:30.735619+00:00",
+      "updated_at": "2026-12-13T23:53:34.664669+00:00"
+    }
+  ],
+  "delivery": {
+    "debit": {
+      "id": 5,
+      "amount": -500,
+      "created_at": "2026-12-13T23:53:34.664669+00:00"
+    },
+    "status": "delivered",
+    "attempt": 2,
+    "matches": true,
+    "receipt": "rcp_bceae2e6ab5246bcfdfcfd75",
+    "attempts": [
+      {
+        "step": 1,
+        "reason": "Penerima belum mengonfirmasi pengiriman.",
+        "status": "unconfirmed",
+        "started_at": "2026-12-13T23:53:34.673908+00:00",
+        "updated_at": "2026-12-13T23:53:34.708734+00:00",
+        "http_status": null
+      },
+      {
+        "step": 2,
+        "reason": "Penerima mengenali ID job dan mengembalikan tanda terima yang sama.",
+        "status": "delivered",
+        "started_at": "2026-12-13T23:53:35.63123+00:00",
+        "updated_at": "2026-12-13T23:53:35.65233+00:00",
+        "http_status": 200
+      }
+    ],
+    "updated_at": "2026-12-13T23:53:35.65233+00:00",
+    "received_at": "2026-12-13T23:53:34.703953+00:00",
+    "result_sha256": "74eff768d3dacd32773c5b2d8f56db6c10668d6951d7517f012c05f2124490f1"
+  },
+  "cost_idr": 500
+}

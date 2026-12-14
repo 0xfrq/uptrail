@@ -40,7 +40,7 @@ export function Mode({ cfg }: { cfg: Config }) {
     <span className="mode">
       {paymentLabel(cfg.payment)}
       <span aria-hidden> / </span>
-      {cfg.ai === 'demo' ? 'AI simulasi' : cfg.ai === 'opencode' ? 'OpenCode Go' : 'AI eksternal'}
+      {cfg.ai === 'demo' ? 'AI simulasi' : 'AI eksternal'}
     </span>
   )
 }

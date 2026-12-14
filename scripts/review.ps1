@@ -12,8 +12,8 @@ $files = @(
     'web/tsconfig.json', 'web/index.html', 'web/compress.mjs',
     'tests/api.mjs', 'tests/browser.mjs', 'tests/recovery*.mjs', 'tests/templates.mjs', 'tests/quality.mjs',
     'docs/arsitektur.md', 'docs/pemulihan.md',
-    'film/recovery.mp4', 'film/recovery.mjs', 'film/music.mjs', 'film/recovery/*.png',
-    'film/recovery/*.json', 'film/package*.json', 'film/README.md'
+    'demo/recovery.mp4', 'demo/recovery.mjs', 'demo/music.mjs', 'demo/recovery/*.png',
+    'demo/recovery/*.json', 'demo/package*.json', 'demo/README.md'
 )
 $stream = [System.IO.File]::Open($out, [System.IO.FileMode]::Create)
 $zip = [System.IO.Compression.ZipArchive]::new($stream, [System.IO.Compression.ZipArchiveMode]::Create)
@@ -21,7 +21,7 @@ try {
     foreach ($file in (Get-ChildItem -File -Path $files | Sort-Object FullName -Unique)) {
         $name = $file.FullName.Substring($base.Length + 1).Replace('\','/')
         if ($name -eq 'REVIEW.md') { $name = 'README.md' }
-        if ($name -eq 'film/README.md') {
+        if ($name -eq 'demo/README.md') {
             $guide = (Get-Content -Raw -Encoding utf8 -LiteralPath $file.FullName).Split([string[]]@('## Tur awal'), [StringSplitOptions]::None)[0]
             $writer = [System.IO.StreamWriter]::new($zip.CreateEntry($name).Open())
             try { $writer.Write($guide) } finally { $writer.Dispose() }

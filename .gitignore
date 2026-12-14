@@ -92,9 +92,9 @@ Thumbs.db
 /docs/verifikasi.md
 /docs/antislop*.md
 
-# Only publish the two finished films
-/film/work/
+# Only publish the two finished videos
+/demo/work/
 *.pcm
 *.mp4
-!/film/demo.mp4
-!/film/recovery.mp4
+!/demo/demo.mp4
+!/demo/recovery.mp4

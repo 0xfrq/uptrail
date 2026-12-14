@@ -31,7 +31,7 @@ async function audit(name) {
   if (!(await p.evaluate(() => !!window.axe)))
     await p.addScriptTag({ path: require.resolve('axe-core/axe.min.js') })
   for (const theme of ['light', 'dark']) {
-    for (const width of [320, 375, 390, 540, 768, 781, 980, 981, 1024, 1360]) {
+    for (const width of [320, 375, 390, 420, 421, 540, 541, 768, 781, 980, 981, 1024, 1360]) {
       await p.setViewportSize({ width, height: 840 })
       const bad = await p.evaluate(() => {
         const bad = []
@@ -66,16 +66,25 @@ async function audit(name) {
     }
     await button('Gunakan tema ' + (theme === 'light' ? 'gelap' : 'terang')).click()
   }
-  console.log('checked', name, '20 layouts, 4 axe scans, cumulative issues', errors.length)
+  console.log('checked', name, '26 layouts, 4 axe scans, cumulative issues', errors.length)
 }
 try {
   const cfg = await (await p.request.get(base + '/api/config')).json()
   assert.equal(cfg.payment, 'demo')
   assert.equal(cfg.ai, 'demo')
-  await p.goto(base + '/#ai/pemulihan')
+  await p.goto(base)
   await p.locator('#email').fill(randomUUID().slice(0, 8) + '@example.org')
   await p.locator('#pw').fill(randomUUID())
   await p.locator('#pw').press('Enter')
+  const selected = p.locator('nav a[aria-current="page"]')
+  for (const width of [1360, 320]) {
+    await p.setViewportSize({ width, height: 840 })
+    await link('Pemulihan AI')
+    await p.locator('.recovery').waitFor()
+    assert.equal(new URL(p.url()).hash, '#ai/pemulihan')
+    assert.equal(await selected.innerText(), 'Pemulihan AI')
+    if (width === 1360) await link('Saldo')
+  }
   await link('Isi saldo untuk uji · Rp500')
   await p.locator('#value').fill('1500')
   await button('Buat top-up').click()
@@ -102,6 +111,8 @@ try {
   await button('Semua').click()
   await p.locator('.recovery a.item').first().click()
   await p.reload()
+  await p.locator('.recovery').waitFor()
+  assert.equal(await selected.innerText(), 'Pemulihan AI')
   await button('Kirim ulang hasil · Rp0').click()
   await see('Pengiriman terkonfirmasi')
   await button('Bandingkan isi kiriman').click()

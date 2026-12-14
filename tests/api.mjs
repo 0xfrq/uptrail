@@ -196,13 +196,16 @@ async function stopAndQueue() {
 }
 const queued = await stopAndQueue()
 assert.equal((await finish(queued)).status, 'succeeded')
+// Resolve Compose before starting the 1.9 s demo request, especially on WSL.
+const worker = compose('ps', '-q', 'worker')
+assert.match(worker, /^[a-f0-9]{12,64}$/)
 const interrupted = await create('fallback')
 await until(
   () => job(interrupted.id),
   (x) => x.status === 'processing',
 )
 try {
-  compose('kill', '-s', 'SIGKILL', 'worker')
+  ctl('kill', '-s', 'SIGKILL', worker)
 } finally {
   compose('start', 'worker')
 }

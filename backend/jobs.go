@@ -12,6 +12,7 @@ import (
 const alias = "trail-text"
 const price = 500
 const jobJSON = `(to_jsonb(j)-'owner'-'idem'-'payload_hash') || jsonb_build_object(
+ 'mode',CASE WHEN j.mode='opencode' THEN 'coding' ELSE j.mode END,
  'attempts',ARRAY(SELECT to_jsonb(a)-'job_id' FROM attempts a WHERE job_id=j.id ORDER BY step),
  'delivery',CASE WHEN j.delivery_mode<>'' THEN (` + deliveryJSON + `) END,
  'next_id',(SELECT id FROM jobs WHERE previous=j.id))`
@@ -84,7 +85,7 @@ func submit(w http.ResponseWriter, r *http.Request, uid string) error {
 		}
 		switch status {
 		case "succeeded":
-			return send(w, 200, M{"id": id, "object": "chat.completion", "created": created.Unix(), "model": in.Model, "provider": provider, "cost_idr": cost, "mode": mode,
+			return send(w, 200, M{"id": id, "object": "chat.completion", "created": created.Unix(), "model": in.Model, "provider": provider, "cost_idr": cost, "mode": publicMode(mode),
 				"choices": []M{{"index": 0, "finish_reason": "stop", "message": message{"assistant", result}}}})
 		case "failed", "review", "replaced":
 			return problem{502, category, reason + " ID " + id}

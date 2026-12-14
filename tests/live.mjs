@@ -1,4 +1,4 @@
-// Explicit opt-in. Consumes a small amount of the configured Go subscription.
+// Explicit opt-in. Consumes external model quota.
 import { strict as assert } from 'node:assert'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -16,7 +16,7 @@ async function call(path, body, headers = {}, method = body ? 'POST' : 'GET') {
   return data
 }
 const cfg = await call('/api/config')
-assert.equal(cfg.ai, 'opencode')
+assert.equal(cfg.ai, 'coding')
 assert.equal(cfg.payment, 'demo')
 await call('/api/register', { email: randomUUID() + '@example.org', password: randomUUID() })
 const p = await call('/api/payments', { amount: 10000 })
@@ -31,6 +31,7 @@ try {
   for (const model of models) {
     const found = data.find((m) => m.id === model)
     assert(found)
+    assert.equal(found.mode, cfg.ai)
     const messages = [
       {
         role: 'user',
@@ -63,9 +64,11 @@ try {
       continue
     }
     if (model !== 'trail-text') assert.equal(j.provider, found.name)
+    assert.equal(j.mode, cfg.ai)
     if (result) assert.equal(result.choices[0].message.content, j.result)
     const same = await call('/v1/chat/completions', input, idem)
     assert.equal(same.id, j.id)
+    assert.equal(same.mode, cfg.ai)
     assert.equal(same.choices[0].message.content, j.result)
     const d = await call('/api/state')
     assert.equal(d.entries.filter((e) => e.job_id === j.id && e.amount === -500).length, 1)

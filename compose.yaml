@@ -67,7 +67,7 @@ services:
       <<: *database
       AI_MODE: ${AI_MODE:-demo}
       PRIMARY_URL: ${PRIMARY_URL:-}
-      OPENCODE_TOKEN: ${OPENCODE_TOKEN:-}
+      CODING_API_KEY: ${CODING_API_KEY:-${OPENCODE_TOKEN:-}}
       PRIMARY_MODEL: ${PRIMARY_MODEL:-}
       PRIMARY_API_KEY: ${PRIMARY_API_KEY:-}
       BACKUP_URL: ${BACKUP_URL:-}

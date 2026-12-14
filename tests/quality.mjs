@@ -243,12 +243,12 @@ try {
     await nav('Saldo')
     await p.locator('.last').waitFor()
   } else {
-    assert.equal(cfg.ai, 'opencode')
-    for (const model of cfg.models) await p.getByLabel('Model OpenCode Go').selectOption(model.id)
+    assert.equal(cfg.ai, 'coding')
+    for (const model of cfg.models) await p.getByLabel('Model AI').selectOption(model.id)
     for (const name of ['Go', 'Docker', 'SQL']) await click(name)
     await p.getByLabel('Jalur permintaan').selectOption('fallback')
-    await themes('opencode')
-    console.log('PASS OpenCode selectors and sample prompts without sending')
+    await themes('coding')
+    console.log('PASS coding model selectors and sample prompts without sending')
   }
   assert.equal(await p.locator('video, a[href="#demo"]').count(), 0)
   assert.deepEqual(errors, [])
