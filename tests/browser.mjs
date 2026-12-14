@@ -41,6 +41,7 @@ const mobile = () => page.setViewportSize({ width: 390, height: 844 })
 const desktop = () => page.setViewportSize({ width: 1360, height: 840 })
 try {
   await page.goto(base)
+  await page.getByRole('button', { name: 'ID · Bahasa Indonesia' }).click()
   await nav('Buat akun')
   await button('Daftar').waitFor()
   assert.equal(await page.locator('video, a[href="#demo"]').count(), 0)

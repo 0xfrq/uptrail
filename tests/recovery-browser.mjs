@@ -73,6 +73,7 @@ try {
   assert.equal(cfg.payment, 'demo')
   assert.equal(cfg.ai, 'demo')
   await p.goto(base)
+  await p.getByRole('button', { name: 'ID · Bahasa Indonesia' }).click()
   await link('Buat akun')
   await p.locator('#email').fill(randomUUID().slice(0, 8) + '@example.org')
   await p.locator('#pw').fill(randomUUID())

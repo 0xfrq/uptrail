@@ -89,6 +89,7 @@ try {
   const cfg = await (await p.request.get(base + '/api/config')).json()
   assert.equal(cfg.payment, 'demo')
   await p.goto(base)
+  await p.getByRole('button', { name: 'ID · Bahasa Indonesia' }).click()
   await nav('Buat akun')
   await btn('Daftar').waitFor()
   assert.equal(await p.locator('video, a[href="#demo"]').count(), 0)

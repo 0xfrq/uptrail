@@ -75,6 +75,7 @@ async function shot(name, target, p = page) {
 let keyID
 try {
   await page.goto(base)
+  await page.getByRole('button', { name: 'ID · Bahasa Indonesia' }).click()
   await nav('Buat akun').click()
   await button('Daftar').waitFor()
   await shot('register', button('Daftar'))

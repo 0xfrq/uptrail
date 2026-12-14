@@ -6,7 +6,7 @@ Bayangkan aplikasi penjadwalan sudah menerima jawaban AI. Koneksi putus sebelum 
 
 ## Cara mencoba
 
-Jalankan `docker compose up -d --build` pada Docker Engine Linux, lalu buka [Pusat pemulihan](http://localhost:8787/#ai/pemulihan). Daftar, buat top-up Rp1.000 dan tekan **Simulasikan pembayaran**. Klik **Uji pemulihan hasil AI** dan pilih gangguan. Menu **Pemulihan AI** selalu tersedia di konsol, termasuk saat belum ada pengiriman. Mode bawaan menggunakan AI dan saldo simulasi. Model yang dipakai terlihat pada jejak permintaan.
+Jalankan `docker compose up -d --build` pada Docker Engine Linux, lalu buka [Pusat pemulihan](http://localhost:8787/#ai/pemulihan). Pilih **ID** untuk mengikuti label di panduan ini. Daftar, buat top-up Rp1.000 dan tekan **Simulasikan pembayaran**. Klik **Uji pemulihan hasil AI** dan pilih gangguan. Menu **Pemulihan AI** selalu tersedia di konsol, termasuk saat belum ada pengiriman. Mode bawaan menggunakan AI dan saldo simulasi. Model yang dipakai terlihat pada jejak permintaan.
 
 | Yang dipilih | Pengiriman awal | Sesudah klik **Kirim ulang hasil · Rp0** |
 |---|---|---|

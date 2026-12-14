@@ -62,24 +62,18 @@ var webClient = &http.Client{Timeout: 2 * time.Second, CheckRedirect: noRedirect
 func address(id string) string { return "http://ut-site-" + id + ":8080" }
 
 func siteLanguage(r *http.Request) string {
-	var values []string
 	for _, key := range []string{"uptrail_lang", "lang", "language", "locale", "NEXT_LOCALE", "i18next"} {
-		if c, err := r.Cookie(key); err == nil {
-			values = append(values, c.Value)
+		c, err := r.Cookie(key)
+		if err != nil {
+			continue
 		}
-	}
-	for _, tag := range strings.Split(r.Header.Get("Accept-Language"), ",") {
-		value, _, _ := strings.Cut(tag, ";")
-		values = append(values, strings.TrimSpace(value))
-	}
-	for _, value := range values {
-		code, _, _ := strings.Cut(strings.ToLower(value), "-")
+		code, _, _ := strings.Cut(strings.ToLower(c.Value), "-")
 		code, _, _ = strings.Cut(code, "_")
 		if code == "en" || code == "id" {
 			return code
 		}
 	}
-	return "id"
+	return "en"
 }
 
 // The site is public, like a deployed landing page. Never forward credentials.

@@ -28,11 +28,7 @@ function defaultLanguage(): Language {
   } catch {
     // Some privacy settings block cookie access entirely.
   }
-  for (const value of navigator.languages || [navigator.language]) {
-    const code = language(value)
-    if (code) return code
-  }
-  return 'id'
+  return 'en'
 }
 
 function locale(lang: Language, select: (next: Language) => void) {

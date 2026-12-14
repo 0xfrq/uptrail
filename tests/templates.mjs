@@ -30,6 +30,8 @@ for (const template of ['clock', 'palette', 'web']) {
   const ready = await until(id, 'running')
   assert.equal(ready.template, template)
   try {
+    const fresh = await fetch(url, { headers: { 'Accept-Language': 'id-ID' } })
+    assert((await fresh.text()).includes('<html lang="en">'))
     for (const lang of ['en', 'id']) {
       const headers = {
         cookie: 'uptrail_lang=' + lang,
@@ -60,7 +62,6 @@ for (const template of ['clock', 'palette', 'web']) {
       assert.equal((await fetch(url + 'api/palette?color=invalid')).status, 400)
       console.log('PASS palette', colors)
     }
-    if (template === 'web') assert.match(await (await fetch(url)).text(), /Container kamu aktif/)
     await call('deployments/' + id + '/restart', {}, 202)
     await until(id, 'running')
     assert.equal((await fetch(url)).status, 200)

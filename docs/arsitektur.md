@@ -42,7 +42,7 @@ Akses Docker socket setara dengan hak administratif pada daemon demo. Di produks
 
 Di alamat utama, hasil `/api/bootstrap` menentukan apakah pengunjung melihat beranda publik atau Saldo. Simulasi di beranda memakai harga dari konfigurasi tanpa membuat job. Tautan langsung seperti `#ai/pemulihan` membuka halaman tujuan setelah autentikasi.
 
-Pilihan **ID** atau **EN** disimpan selama setahun di cookie `uptrail_lang` dengan cakupan host Uptrail, `Path=/`, `SameSite=Lax` dan `Secure` pada HTTPS. Cookie sesi `uptrail` tetap HttpOnly. Tanpa pilihan eksplisit, aplikasi memeriksa cookie bahasa yang tersedia di domain ini (`lang`, `language`, `locale`, `NEXT_LOCALE`, `i18next`), lalu urutan bahasa browser. Bahasa Indonesia menjadi pilihan terakhir. Cookie domain lain tidak dapat dibaca. Jika browser menolak cookie, tombol tetap mengubah tampilan tab saat ini.
+Pilihan **ID** atau **EN** disimpan selama setahun di cookie `uptrail_lang` dengan cakupan host Uptrail, `Path=/`, `SameSite=Lax` dan `Secure` pada HTTPS. Cookie sesi `uptrail` tetap HttpOnly. Setelah preferensi Uptrail, aplikasi memeriksa cookie bahasa yang valid dan tersedia di domain ini (`lang`, `language`, `locale`, `NEXT_LOCALE`, `i18next`). Bagi pengunjung tanpa preferensi yang tersimpan, bahasa awalnya adalah Inggris. Cookie domain lain tidak dapat dibaca. Jika browser menolak cookie, tombol tetap mengubah tampilan tab saat ini.
 
 Proxy template meneruskan satu kode `id` atau `en` melalui `Accept-Language`. Cookie dan kredensial pengguna tidak diteruskan. Saat pengguna memilih bahasa Inggris, Playground meminta jawaban baru dalam bahasa itu. Teks job lama, isi kotak masuk dan bukti JSON tetap sesuai data sumber agar pemeriksaan SHA-256 bisa diulang.
 

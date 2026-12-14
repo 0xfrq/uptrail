@@ -10,7 +10,7 @@ const browser = await chromium.launch({
   channel: 'chrome',
   args: ['--disable-gpu', '--renderer-process-limit=1', '--disk-cache-size=4194304'],
 })
-const page = await browser.newPage({ locale: 'en-US', reducedMotion: 'reduce' })
+const page = await browser.newPage({ locale: 'id-ID', reducedMotion: 'reduce' })
 page.setDefaultTimeout(15000)
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
@@ -87,6 +87,7 @@ async function audit(name) {
 
 try {
   await page.goto(base)
+  assert.equal((await page.context().cookies(base)).some(c => c.name === 'uptrail_lang'), false)
   await link('Create account').waitFor()
   assert.equal(await page.locator('html').getAttribute('lang'), 'en')
   await audit('home-en')

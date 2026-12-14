@@ -16,7 +16,7 @@ Gunakan Docker Engine Linux dengan API minimal 1.45, socket di `/var/run/docker.
 docker compose up -d --build
 ```
 
-1. Buka [Uptrail](http://localhost:8787). Daftar, isi saldo Rp1.000, cek status menunggu, lalu klik **Simulasikan pembayaran**.
+1. Buka [Uptrail](http://localhost:8787) dan pilih **ID** untuk mengikuti label di panduan ini. Daftar, isi saldo Rp1.000, cek status menunggu, lalu klik **Simulasikan pembayaran**.
 2. Buka **Pemulihan AI** dari menu utama dan pilih **Konfirmasi terputus**. Jalankan uji, catat tanda terima dan muat ulang halaman.
 3. Klik **Kirim ulang hasil · Rp0** lalu **Bandingkan isi kiriman**. Lihat kode HTTP 200 pada kiriman kedua, cek debit di Saldo dan unduh JSON.
 4. Ulangi dengan **Penerima offline**. Pada percobaan pertama, kotak masuk menjawab HTTP 503 sebelum menyimpan. Setelah dikirim ulang, HTTP 201 menandai tanda terima baru. Saldo Rp0 tetap bisa dipakai untuk mengirim ulang.

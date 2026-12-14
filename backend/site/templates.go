@@ -13,10 +13,10 @@ import (
 type locale string
 
 func language(r *http.Request) locale {
-	if r.Header.Get("Accept-Language") == "en" {
-		return "en"
+	if r.Header.Get("Accept-Language") == "id" {
+		return "id"
 	}
-	return "id"
+	return "en"
 }
 
 func (l locale) text(id, en string) string {
