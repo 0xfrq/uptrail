@@ -11,6 +11,36 @@ export default function Home({ cfg }: { cfg: Config }) {
   const [resent, setResent] = useState(false)
   const price = money(cfg.price)
   const title = t('Container dan AI', 'Containers and AI')
+  const features = [
+    {
+      name: t('Daftar dan masuk', 'Sign up and sign in'),
+      detail: t(
+        'Akun dan sesi untuk mengelola layananmu.',
+        'An account and session to manage your services.',
+      ),
+    },
+    {
+      name: t('Top-up saldo rupiah', 'Top up in rupiah'),
+      detail: t(
+        'QRIS dengan status order dan jurnal saldo.',
+        'QRIS with order status and a balance ledger.',
+      ),
+    },
+    {
+      name: t('Deploy container Docker', 'Deploy a Docker container'),
+      detail: t(
+        'Pilih template. URL aktif setelah health check lulus.',
+        'Choose a template. Open its URL after the health check passes.',
+      ),
+    },
+    {
+      name: t('Pakai AI berbayar', 'Use paid AI'),
+      detail: t(
+        `Playground dan API. ${price} per jawaban sukses.`,
+        `Playground and API. ${price} per successful answer.`,
+      ),
+    },
+  ]
   useEffect(() => {
     document.title = 'Uptrail · ' + title
   }, [title])
@@ -37,8 +67,8 @@ export default function Home({ cfg }: { cfg: Config }) {
             </h1>
             <p>
               {t(
-                'Jalankan aplikasi dari template Docker dan akses model AI lewat API. Saat koneksi putus, kirim ulang jawaban yang tersimpan tanpa biaya tambahan.',
-                'Launch an app from a Docker template and call AI models through an API. If the connection drops, resend the saved answer at no extra cost.',
+                'Buat akun, isi saldo rupiah, lalu jalankan container atau gunakan AI. Kalau konfirmasi pengiriman terputus, kirim ulang jawaban yang sudah tersimpan dengan biaya Rp0.',
+                'Create an account, top up in rupiah, then run a container or call an AI model. If delivery confirmation drops, resend the saved answer for Rp0.',
               )}
             </p>
             <div className="home-actions">
@@ -57,6 +87,16 @@ export default function Home({ cfg }: { cfg: Config }) {
             </div>
           </div>
         </section>
+        <div className="home-width home-checklist">
+          <ul className="home-features" aria-label={t('Fitur Uptrail', 'Uptrail features')}>
+            {features.map((feature) => (
+              <li key={feature.name}>
+                <strong>{feature.name}</strong>
+                <p>{feature.detail}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
         <section className="home-width example" aria-labelledby="example-title">
           <div>
             <small>{t('Simulasi pemulihan AI', 'AI recovery simulation')}</small>
@@ -69,9 +109,23 @@ export default function Home({ cfg }: { cfg: Config }) {
                 'The primary model failed before processing the request. The backup answered, but the connection dropped before the inbox could confirm delivery.',
               )}
             </p>
-            <a className="text" href="#ai/pemulihan">
-              {t('Uji di konsol', 'Test in the console')}
-            </a>
+            <p>
+              {t(
+                'Saat hasil dikirim ulang, kotak masuk mengenali ID job yang sama dan mengembalikan tanda terima semula. Debit AI tetap satu kali.',
+                'On resend, the inbox recognizes the same job ID and returns its original receipt. The AI charge stays the same.',
+              )}
+            </p>
+            <div className="home-proof-links">
+              <a className="text" href="#ai/pemulihan">
+                {t('Uji di konsol', 'Test in the console')}
+              </a>
+              <a
+                className="text"
+                href="https://github.com/0xfrq/uptrail/blob/main/demo/recovery/evidence.json"
+              >
+                {t('Lihat bukti transaksi', 'View transaction evidence')}
+              </a>
+            </div>
           </div>
           <div className="sample">
             <ol>
@@ -108,6 +162,34 @@ export default function Home({ cfg }: { cfg: Config }) {
             </div>
           </div>
         </section>
+        <aside
+          className="home-width home-local"
+          aria-label={t('Cara mencoba demo lengkap', 'How to run the full demo')}
+        >
+          <div>
+            <h2>{t('Coba alur lengkap', 'Run the full demo')}</h2>
+            <p>
+              {cfg.payment === 'sandbox'
+                ? t(
+                    'Di situs ini, checkout QRIS Sandbox dan webhook uji sudah terverifikasi. Pelunasan dari gateway masih menunggu pengujian.',
+                    'On this site, QRIS Sandbox checkout and test webhook delivery are verified. Gateway settlement is still pending verification.',
+                  )
+                : t(
+                    'Coba daftar, isi saldo, deploy, dan jalankan AI dalam satu alur.',
+                    'Try sign-up, top-up, deployment, and AI in one flow.',
+                  )}
+            </p>
+            <p>
+              {t(
+                'Mode demo lokal bisa dipakai tanpa kredensial eksternal dan tanpa uang sungguhan.',
+                'Local demo mode requires no external credentials or real payments.',
+              )}
+            </p>
+          </div>
+          <a className="subtle" href="https://github.com/0xfrq/uptrail#jalankan-secara-lokal">
+            {t('Panduan demo lokal', 'Local demo guide')}
+          </a>
+        </aside>
       </main>
       <footer className="home-width">
         <Mode cfg={cfg} />

@@ -87,9 +87,26 @@ async function audit(name) {
 
 try {
   await page.goto(base)
-  assert.equal((await page.context().cookies(base)).some(c => c.name === 'uptrail_lang'), false)
+  assert.equal(
+    (await page.context().cookies(base)).some((c) => c.name === 'uptrail_lang'),
+    false,
+  )
   await link('Create account').waitFor()
   assert.equal(await page.locator('html').getAttribute('lang'), 'en')
+  assert.deepEqual(await page.locator('.home-features strong').allTextContents(), [
+    'Sign up and sign in',
+    'Top up in rupiah',
+    'Deploy a Docker container',
+    'Use paid AI',
+  ])
+  assert.equal(
+    await link('Local demo guide').getAttribute('href'),
+    'https://github.com/0xfrq/uptrail#jalankan-secara-lokal',
+  )
+  assert.equal(
+    await link('View transaction evidence').getAttribute('href'),
+    'https://github.com/0xfrq/uptrail/blob/main/demo/recovery/evidence.json',
+  )
   await audit('home-en')
   await viewport(320)
   await button('Try the simulation').press('Enter')
@@ -106,6 +123,8 @@ try {
   await page.context().addCookies([{ name: 'locale', value: 'id-ID', url: base }])
   await page.reload()
   await link('Buat akun').waitFor()
+  assert.equal(await page.locator('.home-features li').count(), 4)
+  await see('Top-up saldo rupiah')
   await audit('home-id')
   await button('Coba simulasi').click()
   await button('Kirim ulang hasil · Rp0').click()

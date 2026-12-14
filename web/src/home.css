@@ -70,12 +70,34 @@
   background: #214f4b;
   color: white;
 }
+.home-checklist {
+  padding-top: clamp(28px, 4vw, 52px);
+}
+.home-features {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 2.25vw, 34px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-features li {
+  border-top: 2px solid var(--line);
+  padding-top: 12px;
+}
+.home-features strong {
+  font-size: 1rem;
+  font-weight: 800;
+}
+.home-features p {
+  margin-top: 4px;
+}
 .example {
   display: grid;
   grid-template-columns: 0.95fr 1.05fr;
   gap: 9%;
   align-items: center;
-  padding-block: clamp(56px, 6vw, 108px);
+  padding-block: clamp(38px, 5vw, 80px);
 }
 .example small {
   font-size: 0.94rem;
@@ -92,6 +114,11 @@
   font-size: 1rem;
   line-height: 1.7;
   margin-bottom: 8px;
+}
+.home-proof-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
 }
 .sample {
   background: var(--paper);
@@ -136,6 +163,23 @@
   border-top: 1px solid var(--line);
   padding-block: 18px;
   flex-wrap: wrap;
+}
+.home-local {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  padding: clamp(18px, 3.5vw, 38px);
+  margin-bottom: clamp(26px, 5vw, 64px);
+}
+.home-local h2 {
+  margin-bottom: 8px;
+}
+.home-local p + p {
+  margin-top: 4px;
 }
 @media (max-width: 1050px) {
   .home-width {
@@ -191,6 +235,13 @@
   .home-actions .primary {
     padding-inline: 12px;
     font-size: 0.9rem;
+  }
+  .home-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-local {
+    grid-template-columns: 1fr;
+    justify-items: start;
   }
 }
 @media (max-width: 440px) {

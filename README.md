@@ -2,11 +2,22 @@
 
 **Pulihkan hasil AI yang gagal terkirim tanpa menjalankan model lagi atau menambah tagihan.**
 
-Uptrail adalah prototipe cloud untuk seleksi magang SumoPod. Pengguna bisa membuat akun, mengisi saldo lewat QRIS simulasi, membuka aplikasi yang berjalan di container Docker, dan membeli respons AI lewat Playground atau API. Pembeda utamanya adalah **AI Recovery**, tempat operator bisa menemukan jawaban yang sudah selesai, mengirimnya kembali, dan mencocokkan tanda terima dengan debit.
+Uptrail adalah prototipe cloud untuk seleksi magang tim platform SumoPod. Pembeda utamanya adalah **AI Recovery**. Operator dapat mengirim ulang jawaban yang sudah tersimpan, lalu mencocokkan tanda terima dengan satu debit.
 
 [Buka demo publik](https://uptrail.fariqdoing.tech) · [Demo 30 detik](#demo-pemulihan--30-detik) · [Pembeda Uptrail](#pembeda-uptrail-dari-alur-sumopod) · [Coba di laptop](#jalankan-secara-lokal) · [Arsitektur](docs/arsitektur.md) · [Panduan API](REVIEW.md#api-dan-batas-demo)
 
-Pilih **Try the simulation** di beranda untuk mencoba kirim ulang tanpa akun dan tanpa saldo. Demo publik memakai QRIS Sandbox dan bisa membuka container. Mode Compose bawaan menyediakan top-up simulasi untuk menguji alur dari awal sampai selesai tanpa kredensial. Panggilan ke model sungguhan di demo publik bisa diaktifkan dengan kode demo dari pemilik Uptrail dan memakai jatah harian. Bahasa awalnya Inggris. Tombol **ID** atau **EN** dapat digunakan di tengah alur tanpa kehilangan isian.
+## Empat alur seleksi
+
+| Yang diminta | Yang sudah berjalan |
+|---|---|
+| **Daftar dan masuk** | Registrasi, login, logout, dan sesi dengan pemeriksaan kepemilikan akun. |
+| **Top-up saldo** | Order pending, webhook terverifikasi, dan satu kredit meski webhook dikirim ulang. Alur lengkap lulus dalam mode demo. Di SumoPod Sandbox, checkout QRIS dan webhook tes sudah terverifikasi. Pelunasan dari gateway masih menunggu pengujian. |
+| **Deploy container** | Template Docker berjalan di VPS dan URL aplikasi bisa dibuka setelah health check lulus. Tersedia restart dan stop. |
+| **Jualan AI** | Playground dan API OpenAI-compatible memakai saldo rupiah, dengan Rp500 per jawaban sukses. AI sungguhan, failover dan pengiriman ulang sudah diuji di VPS. |
+
+Backend memakai **Go**, frontend **React + Vite + TypeScript**, data dan antrean tersimpan di **PostgreSQL**, dan sesi memakai **Redis**.
+
+Di situs publik, pilih **Try the simulation** untuk mencoba pemulihan tanpa akun. Untuk mengikuti seluruh alur dari daftar sampai saldo masuk dan AI menjawab tanpa kredensial eksternal atau uang sungguhan, jalankan mode demo bawaan lewat Compose. [Demo publik](https://uptrail.fariqdoing.tech) · [Panduan demo lengkap](#jalankan-secara-lokal)
 
 ## Demo pemulihan · 30 detik
 
@@ -77,6 +88,6 @@ Pada [uji pengiriman paralel](tests/recovery.mjs), delapan permintaan kirim ulan
 
 Mode Compose bawaan memakai dua model simulasi. Rekaman dan demo publik menggunakan dua model pada satu gateway. Alias `trail-text` mendukung gateway cadangan terpisah dengan konfigurasi tambahan yang sudah diuji memakai respons simulasi. Kotak masuk demo berbagi PostgreSQL dengan aplikasi. [Konfigurasi cadangan](docs/konfigurasi.md#cadangan-dengan-gateway-terpisah)
 
-Webhook SumoPod Sandbox dan Midtrans Sandbox lulus uji dengan respons simulasi dan PostgreSQL, termasuk pengiriman paralel yang menghasilkan satu kredit. Di demo publik, SumoPod Sandbox berhasil membuat order pending dan menampilkan checkout QRIS. Verifikasi konfirmasi transaksi dari SumoPod masih menunggu pembayaran uji. Midtrans belum diuji dengan kredensial merchant eksternal. [Cara memverifikasi sandbox](docs/konfigurasi.md#membuktikan-transaksi-sandbox)
+Webhook SumoPod Sandbox dan Midtrans Sandbox lulus uji dengan respons simulasi dan PostgreSQL, termasuk pengiriman paralel yang menghasilkan satu kredit. Di demo publik, SumoPod berhasil membuat order pending, menampilkan checkout QRIS, dan mengirim webhook tes yang mendapat HTTP 200. Verifikasi pelunasan transaksi dari SumoPod masih menunggu pengujian. Midtrans belum diuji dengan kredensial merchant eksternal. [Cara memverifikasi sandbox](docs/konfigurasi.md#membuktikan-transaksi-sandbox)
 
 Uji kuota dan keputusan operator dapat diulang di Compose terpisah. Uji HTTPS memeriksa top-up simulasi, akses dengan kode, deployment, AI sungguhan dan kirim ulang hasil. [Uji kuota dan operator](tests/public-demo.mjs) · [Uji domain publik](tests/smoke-public.mjs)
