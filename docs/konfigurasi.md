@@ -14,6 +14,8 @@ Tetapkan `PUBLIC_URL` sesuai origin browser tanpa garis miring akhir. Gunakan HT
 
 Uptrail memeriksa referensi, status dan nominal dalam rupiah. Adaptor Midtrans memverifikasi tanda tangan notifikasi dan membaca status transaksi langsung dari Midtrans. Pengulangan webhook untuk pembayaran yang telah dikreditkan tidak menambah saldo. Kedua integrasi sandbox memerlukan pengujian menyeluruh dengan kredensial merchant.
 
+Di `PAYMENT_MODE=sandbox`, setel `SUMOPOD_SANDBOX_AUTO_APPROVE=true` untuk mengisi saldo uji setelah SumoPod mengembalikan referensi dan link checkout valid. Status selesai di Uptrail diberi penanda kredit uji dan status penyelesaian di SumoPod mengikuti gateway. Saldo dan jurnal tetap berubah satu kali per order. Order lama yang masih pending tidak disetujui secara retroaktif. Untuk uji webhook pelunasan, setel kembali ke `false` lalu buat ulang layanan API sebelum membuat order baru.
+
 Dokumentasi provider mencakup [pembuatan pembayaran SumoPod](https://docs.sumopod.com/guides/managed-payment/create-managed-payment), [webhook SumoPod](https://docs.sumopod.com/guides/managed-payment/integrate-managed-payment), [QRIS Midtrans](https://docs.midtrans.com/reference/qris) dan [notifikasi Midtrans](https://docs.midtrans.com/docs/https-notification-webhooks).
 
 ## Model AI

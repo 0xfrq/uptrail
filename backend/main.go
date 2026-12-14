@@ -223,7 +223,7 @@ func codingKey() string {
 	return env("CODING_API_KEY", os.Getenv("OPENCODE_TOKEN"))
 }
 func config() M {
-	return M{"payment": payMode, "ai": publicMode(aiMode), "model": alias, "models": catalog(), "price": price}
+	return M{"payment": payMode, "sandbox_auto_approve": sandboxAutoApproval(), "ai": publicMode(aiMode), "model": alias, "models": catalog(), "price": price}
 }
 func endpoints() {
 	events := &updates{clients: make(map[chan struct{}]string)}

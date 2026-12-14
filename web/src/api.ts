@@ -1,12 +1,19 @@
 export type Config = {
   payment: string
+  sandbox_auto_approve: boolean
   ai: string
   model: string
   models: { id: string; name: string }[]
   price: number
 }
 type Common = { id: string; status: string; updated_at: string; reason: string }
-export type Payment = Common & { amount: number; reference: string; url: string; mode: string }
+export type Payment = Common & {
+  amount: number
+  reference: string
+  url: string
+  mode: string
+  sandbox_auto_approved: boolean
+}
 export function paymentLabel(mode: string, lang: string) {
   if (mode === 'midtrans') return 'QRIS Midtrans Sandbox'
   if (mode === 'demo') return lang === 'id' ? 'QRIS simulasi' : 'Simulated QRIS'

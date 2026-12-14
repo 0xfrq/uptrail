@@ -58,6 +58,7 @@ services:
       <<: [*database, *ai-quota]
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8787}
       PAYMENT_MODE: ${PAYMENT_MODE:-demo}
+      SUMOPOD_SANDBOX_AUTO_APPROVE: ${SUMOPOD_SANDBOX_AUTO_APPROVE:-false}
       AI_MODE: ${AI_MODE:-demo}
       SUMOPOD_API_KEY: ${SUMOPOD_API_KEY:-}
       SUMOPOD_WEBHOOK_TOKEN: ${SUMOPOD_WEBHOOK_TOKEN:-}

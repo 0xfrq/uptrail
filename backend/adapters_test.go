@@ -155,6 +155,81 @@ func TestSandboxWebhookProbeDoesNotSettle(t *testing.T) {
 	}
 }
 
+func TestSandboxAutoApproval(t *testing.T) {
+	dsn := env("PAYMENT_TEST_DATABASE_URL", "")
+	if dsn == "" {
+		t.Skip("set PAYMENT_TEST_DATABASE_URL to a disposable database")
+	}
+	testDB, err := sql.Open("postgres", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldDB, oldMode, oldAuto, transport := db, payMode, autoApproveSandbox, http.DefaultTransport
+	db, payMode, autoApproveSandbox = testDB, "sandbox", true
+	t.Cleanup(func() {
+		db, payMode, autoApproveSandbox, http.DefaultTransport = oldDB, oldMode, oldAuto, transport
+		testDB.Close()
+	})
+	if err := migrate(); err != nil {
+		t.Fatal(err)
+	}
+	owner := token(12)
+	if _, err := db.Exec("INSERT INTO accounts(id,email,password_hash) VALUES ($1,$2,'fixture')", owner, owner+"@example.invalid"); err != nil {
+		t.Fatal(err)
+	}
+	checkout := "https://sandbox.example.invalid/checkout"
+	ref := token(12)
+	upstreamOK := true
+	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
+		var request paymentData
+		if r.Method != "POST" || json.NewDecoder(r.Body).Decode(&request) != nil ||
+			request.Amount != 1000 || request.Order == "" {
+			t.Fatal("invalid sandbox checkout request")
+		}
+		if !upstreamOK {
+			return &http.Response{StatusCode: 503, Body: io.NopCloser(strings.NewReader("{}"))}, nil
+		}
+		payload := fmt.Sprintf(`{"data":{"order_id":%q,"payment_id":%q,"amount":1000,"payment_link_url":%q}}`,
+			request.Order, ref, checkout)
+		return &http.Response{StatusCode: 201, Body: io.NopCloser(strings.NewReader(payload))}, nil
+	})
+	topUp := func() (order struct {
+		paymentData
+		URL  string `json:"url"`
+		Auto bool   `json:"sandbox_auto_approved"`
+	}) {
+		req := httptest.NewRequest("POST", "/api/payments", strings.NewReader(`{"amount":1000}`))
+		rec := httptest.NewRecorder()
+		if err := pay(rec, req, owner); err != nil || rec.Code != 200 {
+			t.Fatalf("top-up response %d: %v", rec.Code, err)
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &order); err != nil {
+			t.Fatal(err)
+		}
+		return order
+	}
+	order := topUp()
+	if !order.Auto || order.Status != "completed" || order.URL != checkout || order.ID == "" {
+		t.Fatal("checkout was not saved with local approval")
+	}
+	completion := paymentData{Order: order.ID, Ref: ref, Amount: 1000, Status: "completed"}
+	for range 2 {
+		if err := settle(completion); err != nil {
+			t.Fatal(err)
+		}
+	}
+	upstreamOK = false
+	failed := topUp()
+	if failed.Auto || failed.Status != "pending" || failed.URL != "" {
+		t.Fatal("checkout failure changed the balance")
+	}
+	var balance, count int
+	if err := db.QueryRow(`SELECT balance,(SELECT count(*) FROM ledger WHERE owner=$1) FROM accounts WHERE id=$1`, owner).
+		Scan(&balance, &count); err != nil || balance != 1000 || count != 1 {
+		t.Fatalf("expected one test credit, got %d balance and %d entries: %v", balance, count, err)
+	}
+}
+
 func TestSandboxWebhookCreditsOnce(t *testing.T) {
 	dsn := env("PAYMENT_TEST_DATABASE_URL", "")
 	if dsn == "" {

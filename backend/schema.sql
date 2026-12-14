@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS jobs(
  updated_at timestamptz NOT NULL DEFAULT now(), UNIQUE(owner,idem),
  CHECK ((status='succeeded' AND cost=price AND result<>'') OR (status<>'succeeded' AND cost=0))
 );
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS sandbox_auto_approved boolean NOT NULL DEFAULT false
+ CHECK (NOT sandbox_auto_approved OR (mode='sandbox' AND status='completed' AND reference IS NOT NULL AND url IS NOT NULL));
 CREATE UNIQUE INDEX IF NOT EXISTS one_retry_per_job ON jobs(previous);
 CREATE INDEX IF NOT EXISTS jobs_queue ON jobs(created_at) WHERE status='queued';
 CREATE TABLE IF NOT EXISTS attempts(

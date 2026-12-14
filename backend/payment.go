@@ -14,6 +14,11 @@ import (
 )
 
 var demoToken = env("DEMO_WEBHOOK_TOKEN", token(32))
+var autoApproveSandbox = os.Getenv("SUMOPOD_SANDBOX_AUTO_APPROVE") == "true"
+
+func sandboxAutoApproval() bool {
+	return payMode == "sandbox" && autoApproveSandbox
+}
 
 type paymentData struct {
 	Order    string `json:"order_id"`
@@ -65,7 +70,9 @@ func paymentLink(ctx context.Context, id string, amount int64) (string, string, 
 		p.Ref = p.ID
 	}
 	u, e := url.Parse(p.Link)
-	if e != nil || u.Scheme != "https" || u.Host == "" || (p.Order != "" && p.Order != id) || (p.Amount != 0 && p.Amount != amount) {
+	if e != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil ||
+		(p.Order != "" && p.Order != id) || (p.Amount != 0 && p.Amount != amount) ||
+		(p.Currency != "" && p.Currency != "IDR") || (sandboxAutoApproval() && p.Ref == "") {
 		return "", "", invalid
 	}
 	return p.Ref, p.Link, nil
@@ -80,6 +87,14 @@ func pay(w http.ResponseWriter, r *http.Request, uid string) error {
 		return err
 	}
 	ref, link, e := paymentLink(r.Context(), id, in.Amount)
+	if e == nil && sandboxAutoApproval() {
+		p := paymentData{Order: id, Ref: ref, Amount: in.Amount, Status: "completed"}
+		if err := settlePayment(p, link); err != nil {
+			return err
+		}
+		r.SetPathValue("id", id)
+		return getPayment(w, r, uid)
+	}
 	reason := ""
 	if e != nil {
 		reason = "Tautan belum terkonfirmasi. Periksa referensi order di sandbox sebelum membuat order baru."
@@ -163,6 +178,15 @@ func webhook(w http.ResponseWriter, r *http.Request, _ string) error {
 	return send(w, 200, M{"received": true})
 }
 func settle(p paymentData) error {
+	return settlePayment(p, "")
+}
+
+// Only the server-side checkout response may carry a link for sandbox auto-approval.
+func settlePayment(p paymentData, checkout string) error {
+	auto := checkout != ""
+	if auto && (!sandboxAutoApproval() || p.Status != "completed" || p.Ref == "") {
+		return invalid
+	}
 	tx, err := db.Begin()
 	if err != nil {
 		return err
@@ -178,9 +202,18 @@ func settle(p paymentData) error {
 		return invalid
 	}
 	if status != "pending" {
+		if auto && status == "completed" && ref == p.Ref {
+			// A verified webhook may have credited the order while checkout was being created.
+			if _, err := tx.Exec("UPDATE payments SET url=coalesce(url,$2) WHERE id=$1", p.Order, checkout); err != nil {
+				return err
+			}
+			return tx.Commit()
+		}
 		return nil
 	}
-	if _, err = tx.Exec("UPDATE payments SET status=$2,reference=$3,updated_at=now(),reason='' WHERE id=$1", p.Order, p.Status, p.Ref); err != nil {
+	if _, err = tx.Exec(`UPDATE payments SET status=$2,reference=$3,updated_at=now(),reason='',
+ sandbox_auto_approved=$4,url=coalesce(nullif($5,''),url) WHERE id=$1`,
+		p.Order, p.Status, p.Ref, auto, checkout); err != nil {
 		return err
 	}
 	if p.Status == "completed" {

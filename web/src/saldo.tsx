@@ -145,11 +145,21 @@ function Receipt({
         <>
           <p className="notice row" role="status">
             <Check />
-            {t(
-              'Pembayaran terverifikasi. Saldo sudah masuk.',
-              'Payment verified. Your balance has been credited.',
-            )}
+            {p.sandbox_auto_approved
+              ? t(
+                  'Kredit uji masuk otomatis. Kamu tidak perlu membayar QRIS.',
+                  'Test credit added automatically. No QRIS payment is required.',
+                )
+              : t(
+                  'Pembayaran terverifikasi. Saldo sudah masuk.',
+                  'Payment verified. Your balance has been credited.',
+                )}
           </p>
+          {p.sandbox_auto_approved && p.url && (
+            <a className="subtle wide" href={p.url} target="_blank" rel="noreferrer">
+              {t('Lihat checkout Sandbox', 'View Sandbox checkout')}
+            </a>
+          )}
           <a className="primary wide" href="#ai/pemulihan">
             {t('Uji pemulihan hasil AI', 'Test AI recovery')}
           </a>
@@ -236,6 +246,14 @@ export default function Saldo({ d, cfg, run, busy, path }: Props) {
               <QrCode /> QRIS
             </span>
           </div>
+          {cfg.sandbox_auto_approve && (
+            <p>
+              {t(
+                'Saldo uji bertambah setelah checkout Sandbox dibuat. Kamu tidak perlu memindai QR.',
+                'Test credit is added after Sandbox checkout is created. You can skip scanning the QR.',
+              )}
+            </p>
+          )}
           <label htmlFor="value">{t('Nominal', 'Amount')}</label>
           <div className="currency">
             <span>Rp</span>
@@ -324,6 +342,8 @@ export default function Saldo({ d, cfg, run, busy, path }: Props) {
                   <b>QRIS · {money(x.amount)}</b>
                   <small>
                     {when(x.updated_at)} · {x.id}
+                    {x.sandbox_auto_approved &&
+                      ' · ' + t('Kredit uji otomatis', 'Automatic test credit')}
                   </small>
                 </div>
                 <Badge s={x.status} />

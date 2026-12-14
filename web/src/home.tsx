@@ -169,15 +169,20 @@ export default function Home({ cfg }: { cfg: Config }) {
           <div>
             <h2>{t('Coba alur lengkap', 'Run the full demo')}</h2>
             <p>
-              {cfg.payment === 'sandbox'
+              {cfg.sandbox_auto_approve
                 ? t(
-                    'Di situs ini, checkout QRIS Sandbox dan webhook uji sudah terverifikasi. Pelunasan dari gateway masih menunggu pengujian.',
-                    'On this site, QRIS Sandbox checkout and test webhook delivery are verified. Gateway settlement is still pending verification.',
+                    'SumoPod Sandbox membuat checkout QRIS. Uptrail menambahkan saldo uji otomatis sehingga kamu bisa lanjut tanpa memindai QR.',
+                    'SumoPod Sandbox creates the QRIS checkout. Uptrail adds test credit automatically so you can continue without scanning the QR.',
                   )
-                : t(
-                    'Coba daftar, isi saldo, deploy, dan jalankan AI dalam satu alur.',
-                    'Try sign-up, top-up, deployment, and AI in one flow.',
-                  )}
+                : cfg.payment === 'sandbox'
+                  ? t(
+                      'Di situs ini, checkout QRIS Sandbox dan webhook uji sudah terverifikasi. Pelunasan dari gateway masih menunggu pengujian.',
+                      'On this site, QRIS Sandbox checkout and test webhook delivery are verified. Gateway settlement is still pending verification.',
+                    )
+                  : t(
+                      'Coba daftar, isi saldo, deploy, dan jalankan AI dalam satu alur.',
+                      'Try sign-up, top-up, deployment, and AI in one flow.',
+                    )}
             </p>
             <p>
               {t(

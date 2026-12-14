@@ -11,13 +11,13 @@ Uptrail adalah prototipe cloud untuk seleksi magang tim platform SumoPod. Pembed
 | Yang diminta | Yang sudah berjalan |
 |---|---|
 | **Daftar dan masuk** | Registrasi, login, logout, dan sesi dengan pemeriksaan kepemilikan akun. |
-| **Top-up saldo** | Order pending, webhook terverifikasi, dan satu kredit meski webhook dikirim ulang. Alur lengkap lulus dalam mode demo. Di SumoPod Sandbox, checkout QRIS dan webhook tes sudah terverifikasi. Pelunasan dari gateway masih menunggu pengujian. |
+| **Top-up saldo** | Demo publik membuat checkout QRIS di SumoPod Sandbox dan otomatis menambah saldo uji sekali per order. Layar transaksi menandai kredit uji. Webhook tes dari SumoPod sudah terverifikasi. |
 | **Deploy container** | Template Docker berjalan di VPS dan URL aplikasi bisa dibuka setelah health check lulus. Tersedia restart dan stop. |
 | **Jualan AI** | Playground dan API OpenAI-compatible memakai saldo rupiah, dengan Rp500 per jawaban sukses. AI sungguhan, failover dan pengiriman ulang sudah diuji di VPS. |
 
 Backend memakai **Go**, frontend **React + Vite + TypeScript**, data dan antrean tersimpan di **PostgreSQL**, dan sesi memakai **Redis**.
 
-Di situs publik, pilih **Try the simulation** untuk mencoba pemulihan tanpa akun. Untuk mengikuti seluruh alur dari daftar sampai saldo masuk dan AI menjawab tanpa kredensial eksternal atau uang sungguhan, jalankan mode demo bawaan lewat Compose. [Demo publik](https://uptrail.fariqdoing.tech) · [Panduan demo lengkap](#jalankan-secara-lokal)
+Di situs publik, pilih **Try the simulation** untuk mencoba pemulihan tanpa akun. Setelah daftar, klik **Create top-up** untuk memperoleh saldo uji tanpa memindai QR. Mode demo bawaan lewat Compose juga berjalan tanpa kredensial eksternal dan tanpa uang sungguhan. [Demo publik](https://uptrail.fariqdoing.tech) · [Panduan demo lengkap](#jalankan-secara-lokal)
 
 ## Demo pemulihan · 30 detik
 
@@ -88,6 +88,6 @@ Pada [uji pengiriman paralel](tests/recovery.mjs), delapan permintaan kirim ulan
 
 Mode Compose bawaan memakai dua model simulasi. Rekaman dan demo publik menggunakan dua model pada satu gateway. Alias `trail-text` mendukung gateway cadangan terpisah dengan konfigurasi tambahan yang sudah diuji memakai respons simulasi. Kotak masuk demo berbagi PostgreSQL dengan aplikasi. [Konfigurasi cadangan](docs/konfigurasi.md#cadangan-dengan-gateway-terpisah)
 
-Webhook SumoPod Sandbox dan Midtrans Sandbox lulus uji dengan respons simulasi dan PostgreSQL, termasuk pengiriman paralel yang menghasilkan satu kredit. Di demo publik, SumoPod berhasil membuat order pending, menampilkan checkout QRIS, dan mengirim webhook tes yang mendapat HTTP 200. Verifikasi pelunasan transaksi dari SumoPod masih menunggu pengujian. Midtrans belum diuji dengan kredensial merchant eksternal. [Cara memverifikasi sandbox](docs/konfigurasi.md#membuktikan-transaksi-sandbox)
+Webhook SumoPod Sandbox dan Midtrans Sandbox lulus uji dengan respons simulasi dan PostgreSQL, termasuk pengiriman paralel yang menghasilkan satu kredit. Di demo publik, SumoPod membuat checkout QRIS dan webhook tesnya mendapat HTTP 200. Uptrail menambah saldo uji secara lokal. Pelunasan dari gateway masih menunggu pengujian. Midtrans belum diuji dengan kredensial merchant eksternal. [Cara memverifikasi sandbox](docs/konfigurasi.md#membuktikan-transaksi-sandbox)
 
 Uji kuota dan keputusan operator dapat diulang di Compose terpisah. Uji HTTPS memeriksa top-up simulasi, akses dengan kode, deployment, AI sungguhan dan kirim ulang hasil. [Uji kuota dan operator](tests/public-demo.mjs) · [Uji domain publik](tests/smoke-public.mjs)
