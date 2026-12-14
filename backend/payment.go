@@ -26,9 +26,10 @@ type paymentData struct {
 }
 type event struct {
 	paymentData
-	Event string       `json:"event"`
-	Type  string       `json:"type"`
-	Data  *paymentData `json:"data"`
+	Event     string       `json:"event"`
+	Type      string       `json:"type"`
+	EventType string       `json:"event_type"`
+	Data      *paymentData `json:"data"`
 }
 
 func noRedirect(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }
@@ -132,9 +133,21 @@ func webhook(w http.ResponseWriter, r *http.Request, _ string) error {
 	if msg.Data != nil {
 		p = *msg.Data
 	}
-	kind := msg.Event
-	if kind == "" {
-		kind = msg.Type
+	var kind string
+	for _, value := range []string{msg.EventType, msg.Event, msg.Type} {
+		if value == "" {
+			continue
+		}
+		if kind != "" && value != kind {
+			return invalid
+		}
+		kind = value
+	}
+	if payMode == "sandbox" {
+		switch kind {
+		case "test", "ping", "webhook.test", "webhook.ping", "payment.test", "test.webhook":
+			return send(w, 200, M{"received": true, "test": true})
+		}
 	}
 	p.Status = strings.ToLower(p.Status)
 	if kind == "payment.completed" && p.Status == "paid" {

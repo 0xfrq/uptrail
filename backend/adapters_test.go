@@ -124,6 +124,37 @@ func TestSandboxContract(t *testing.T) {
 	}
 }
 
+func TestSandboxWebhookProbeDoesNotSettle(t *testing.T) {
+	old := payMode
+	payMode = "sandbox"
+	t.Cleanup(func() { payMode = old })
+	t.Setenv("SUMOPOD_WEBHOOK_TOKEN", "fixture-webhook-reference")
+	cases := []struct {
+		body   string
+		secret string
+		err    error
+	}{
+		{`{"event_type":"webhook.test","data":{"message":"test delivery"}}`, "fixture-webhook-reference", nil},
+		{`{"event":"test"}`, "fixture-webhook-reference", nil},
+		{`{"type":"ping"}`, "fixture-webhook-reference", nil},
+		{`{"event_type":"webhook.test"}`, "", denied},
+		{`{"event_type":"payment.completed","data":{}}`, "fixture-webhook-reference", invalid},
+		{`{"event_type":"payment.completed","event":"webhook.test"}`, "fixture-webhook-reference", invalid},
+		{`{}`, "fixture-webhook-reference", invalid},
+	}
+	for _, tc := range cases {
+		req := httptest.NewRequest("POST", "/webhooks/sumopod", strings.NewReader(tc.body))
+		req.Header.Set("X-Webhook-Token", tc.secret)
+		rec := httptest.NewRecorder()
+		if err := webhook(rec, req, ""); err != tc.err {
+			t.Fatalf("webhook(%s) = %v, want %v", tc.body, err, tc.err)
+		}
+		if tc.err == nil && (rec.Code != 200 || !strings.Contains(rec.Body.String(), `"test":true`)) {
+			t.Fatalf("unexpected response to test webhook: %d %s", rec.Code, rec.Body.String())
+		}
+	}
+}
+
 func TestSandboxWebhookCreditsOnce(t *testing.T) {
 	dsn := env("PAYMENT_TEST_DATABASE_URL", "")
 	if dsn == "" {
@@ -148,8 +179,12 @@ func TestSandboxWebhookCreditsOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	notify := func(secret, state, reference string, amount int) error {
-		body := fmt.Sprintf(`{"event":"payment.%s","data":{"status":%q,"payment_id":%q,"order_id":%q,"currency":"IDR","amount":%d}}`,
-			state, state, reference, order, amount)
+		status := state
+		if state == "completed" {
+			status = "paid"
+		}
+		body := fmt.Sprintf(`{"event_type":"payment.%s","data":{"status":%q,"payment_id":%q,"order_id":%q,"currency":"IDR","amount":%d}}`,
+			state, status, reference, order, amount)
 		request := httptest.NewRequest("POST", "/webhooks/sumopod", strings.NewReader(body))
 		request.Header.Set("X-Webhook-Token", secret)
 		return webhook(httptest.NewRecorder(), request, "")
