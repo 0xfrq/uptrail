@@ -145,6 +145,50 @@ button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
+.preferences,
+.languages {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.languages {
+  gap: 0;
+  flex-shrink: 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--soft);
+}
+.languages button {
+  width: 44px;
+  padding: 0;
+  font-size: 0.82rem;
+}
+.languages button:hover {
+  background: var(--tint);
+  text-decoration: underline;
+}
+.languages button[aria-pressed='true'] {
+  background: var(--fill);
+  color: var(--on);
+  font-weight: 800;
+}
+.gate header > a {
+  display: inline-flex;
+}
+@media (max-width: 370px) {
+  .gate header {
+    gap: 2px;
+  }
+  .gate .brand {
+    font-size: 1.15rem;
+    gap: 4px;
+  }
+  .gate .brand img {
+    width: 26px;
+    height: 26px;
+  }
+}
 :focus-visible {
   outline: 3px solid #1587cd;
   outline-offset: 3px;

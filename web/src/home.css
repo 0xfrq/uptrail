@@ -1,0 +1,232 @@
+.home-width {
+  width: min(86%, 1200px);
+  margin-inline: auto;
+}
+.home header,
+.home footer,
+.home nav,
+.home-actions,
+.sample-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.home header {
+  min-height: 84px;
+}
+.home nav a {
+  margin-left: 16px;
+}
+.landscape {
+  isolation: isolate;
+  background: #103d3c;
+  color: #fff;
+  position: relative;
+}
+.landscape img {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(90%, 1560px);
+  height: 100%;
+  object-fit: cover;
+  object-position: 83% 40%;
+  mask-image: linear-gradient(to right, transparent, black 56%);
+  z-index: -1;
+}
+.landscape .home-width {
+  padding-block: clamp(78px, 8vw, 140px);
+}
+.landscape h1 {
+  font-size: clamp(3rem, 5.15vw, 5.55rem);
+  line-height: 1.06;
+  letter-spacing: -0.062em;
+}
+.landscape h1 span {
+  display: block;
+  color: #97ebc0;
+}
+.landscape p {
+  font-size: clamp(1.03rem, 1.35vw, 1.25rem);
+  color: #e0f0e9;
+  max-width: min(52%, 29em);
+  margin: 26px 0 34px;
+  line-height: 1.65;
+}
+.home-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.home-actions .primary {
+  padding-inline: 25px;
+  color: #082f29;
+  background: #9eebc5;
+}
+.home-actions .primary:hover {
+  background: #c4f8dc;
+  color: #082f29;
+}
+.home-actions button:hover {
+  background: #214f4b;
+  color: white;
+}
+.example {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: 9%;
+  align-items: center;
+  padding-block: clamp(56px, 6vw, 108px);
+}
+.example small {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--green);
+}
+.example h2 {
+  font-size: clamp(2rem, 3.1vw, 3.25rem);
+  margin: 12px 0 18px;
+  max-width: 13ch;
+  scroll-margin-top: 60px;
+}
+.example p {
+  font-size: 1rem;
+  line-height: 1.7;
+  margin-bottom: 8px;
+}
+.sample {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px clamp(16px, 2.2vw, 36px) 22px;
+}
+.sample ol {
+  padding: 0;
+  margin: 0;
+}
+.sample li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 65px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.sample svg {
+  color: var(--green);
+}
+.sample li .lucide-triangle-alert,
+.sample code {
+  color: var(--amber);
+}
+.sample-total {
+  padding-top: 20px;
+  flex-wrap: wrap;
+}
+.sample-total span {
+  color: var(--soft);
+  font-size: 0.86rem;
+}
+.sample-total strong {
+  display: block;
+  font-size: 1.42rem;
+  color: var(--ink);
+}
+.home footer {
+  border-top: 1px solid var(--line);
+  padding-block: 18px;
+  flex-wrap: wrap;
+}
+@media (max-width: 1050px) {
+  .home-width {
+    width: 90%;
+  }
+  .example {
+    gap: 5%;
+  }
+  .landscape img {
+    mask-image: linear-gradient(to right, transparent 15%, black 63%);
+  }
+}
+@media (max-width: 780px) {
+  .home header {
+    min-height: 70px;
+  }
+  .home nav {
+    gap: 4px;
+  }
+  .home nav a {
+    margin-left: 4px;
+  }
+  .example {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding-block: 38px;
+  }
+  .example h2 {
+    max-width: none;
+  }
+  .landscape .home-width {
+    padding-block: 54px max(255px, 50vw);
+  }
+  .landscape img {
+    inset: auto 0 0;
+    width: 100%;
+    height: max(280px, 56vw);
+    mask-image: linear-gradient(transparent, black 26%);
+    object-position: 88% bottom;
+  }
+  .landscape h1 {
+    font-size: clamp(1.94rem, 9.2vw, 3.9rem);
+  }
+  .landscape p {
+    max-width: 33em;
+    margin-block: 20px 24px;
+    font-size: 1rem;
+  }
+  .home-actions {
+    gap: 6px;
+  }
+  .home-actions button,
+  .home-actions .primary {
+    padding-inline: 12px;
+    font-size: 0.9rem;
+  }
+}
+@media (max-width: 440px) {
+  .home .brand {
+    font-size: 1.18rem;
+    gap: 5px;
+  }
+  .home .brand img {
+    width: 26px;
+    height: 26px;
+  }
+  .home header,
+  .home nav {
+    gap: 0;
+  }
+  .home nav a {
+    margin: 0;
+    font-size: 0.86rem;
+  }
+  .sample li {
+    font-size: 0.86rem;
+    gap: 8px;
+  }
+  .sample-total {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .sample-total span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .home-actions button,
+  .home-actions .primary {
+    padding-inline: 8px;
+    font-size: 0.85rem;
+    gap: 4px;
+  }
+}

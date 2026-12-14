@@ -89,6 +89,7 @@ try {
   const cfg = await (await p.request.get(base + '/api/config')).json()
   assert.equal(cfg.payment, 'demo')
   await p.goto(base)
+  await nav('Buat akun')
   await btn('Daftar').waitFor()
   assert.equal(await p.locator('video, a[href="#demo"]').count(), 0)
   if (cfg.ai === 'demo') {

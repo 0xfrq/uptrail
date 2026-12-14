@@ -30,6 +30,20 @@ for (const template of ['clock', 'palette', 'web']) {
   const ready = await until(id, 'running')
   assert.equal(ready.template, template)
   try {
+    for (const lang of ['en', 'id']) {
+      const headers = {
+        cookie: 'uptrail_lang=' + lang,
+        'Accept-Language': lang === 'en' ? 'id-ID' : 'en-US',
+      }
+      const html = await (await fetch(url, { headers })).text()
+      assert(html.includes('<html lang="' + lang + '">'))
+      const titles = {
+        web: ['Container kamu aktif.', 'Your container is running.'],
+        clock: ['Waktu Indonesia', 'Indonesian time'],
+        palette: ['Studio palet', 'Palette Studio'],
+      }
+      assert(html.includes(titles[template][lang === 'en' ? 1 : 0]))
+    }
     assert.equal(await (await fetch(url + 'health')).text(), 'ok')
     assert.equal((await fetch(url + 'api/unknown')).status, 404)
     if (template === 'clock') {

@@ -38,6 +38,16 @@ flowchart LR
 
 Akses Docker socket setara dengan hak administratif pada daemon demo. Di produksi, pisahkan host executor dan ganti credential database bersama dengan role per layanan. Jangan memublikasikan mode pembayaran simulasi yang memberi saldo gratis jika ada provider berbayar.
 
+## Bahasa dan sesi
+
+Di alamat utama, hasil `/api/bootstrap` menentukan apakah pengunjung melihat beranda publik atau Saldo. Simulasi di beranda memakai harga dari konfigurasi tanpa membuat job. Tautan langsung seperti `#ai/pemulihan` membuka halaman tujuan setelah autentikasi.
+
+Pilihan **ID** atau **EN** disimpan selama setahun di cookie `uptrail_lang` dengan cakupan host Uptrail, `Path=/`, `SameSite=Lax` dan `Secure` pada HTTPS. Cookie sesi `uptrail` tetap HttpOnly. Tanpa pilihan eksplisit, aplikasi memeriksa cookie bahasa yang tersedia di domain ini (`lang`, `language`, `locale`, `NEXT_LOCALE`, `i18next`), lalu urutan bahasa browser. Bahasa Indonesia menjadi pilihan terakhir. Cookie domain lain tidak dapat dibaca. Jika browser menolak cookie, tombol tetap mengubah tampilan tab saat ini.
+
+Proxy template meneruskan satu kode `id` atau `en` melalui `Accept-Language`. Cookie dan kredensial pengguna tidak diteruskan. Saat pengguna memilih bahasa Inggris, Playground meminta jawaban baru dalam bahasa itu. Teks job lama, isi kotak masuk dan bukti JSON tetap sesuai data sumber agar pemeriksaan SHA-256 bisa diulang.
+
+Jalankan `node tests/language.mjs` dengan Chrome dan dependensi web terpasang. Setel `PUBLIC_URL` untuk menguji instans lain. Mode simulasi mencakup pengujian sampai kirim ulang dan pemeriksaan debit.
+
 ## Pembaruan data konsol
 
 Browser mengambil konfigurasi dan data awal sekaligus dari `/api/bootstrap`. API menyetel `no-store` untuk respons pengguna. Berkas JS dan CSS dengan hash nama memakai cache immutable satu tahun dan Brotli bila diterima browser. Untuk data akun mulai 1.536 byte, API mendukung gzip berkecepatan tinggi. Menu **Pemulihan AI** membuka `#ai/pemulihan`. Browser memuat kode halaman itu saat pertama kali dibuka. Video disimpan terpisah dari aplikasi.

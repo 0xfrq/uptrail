@@ -32,7 +32,7 @@ try {
       })
       obs.observe(document, { childList: true, subtree: true })
     })
-    await p.goto(base)
+    await p.goto(base + '/#daftar')
     await p.locator('[name=email]').waitFor()
     await p.evaluate(() => document.fonts.ready)
     await p.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0)

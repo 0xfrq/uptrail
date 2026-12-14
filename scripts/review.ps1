@@ -10,7 +10,7 @@ $files = @(
     'backend/*.go', 'backend/site/*.go', 'backend/schema.sql', 'backend/go.mod', 'backend/go.sum',
     'web/src/*.ts', 'web/src/*.tsx', 'web/src/*.css', 'web/public/*.svg', 'web/package*.json',
     'web/tsconfig.json', 'web/index.html', 'web/compress.mjs',
-    'tests/api.mjs', 'tests/browser.mjs', 'tests/recovery*.mjs', 'tests/templates.mjs', 'tests/quality.mjs',
+    'tests/api.mjs', 'tests/browser.mjs', 'tests/recovery*.mjs', 'tests/templates.mjs', 'tests/quality.mjs', 'tests/language.mjs',
     'docs/arsitektur.md', 'docs/pemulihan.md',
     'demo/recovery.mp4', 'demo/recovery.mjs', 'demo/music.mjs', 'demo/recovery/*.png',
     'demo/recovery/*.json', 'demo/package*.json', 'demo/README.md'

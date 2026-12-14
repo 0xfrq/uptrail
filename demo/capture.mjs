@@ -75,6 +75,7 @@ async function shot(name, target, p = page) {
 let keyID
 try {
   await page.goto(base)
+  await nav('Buat akun').click()
   await button('Daftar').waitFor()
   await shot('register', button('Daftar'))
   await page.locator('[name=email]').fill('demo.' + randomUUID().slice(0, 4) + '@example.org')

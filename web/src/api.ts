@@ -7,9 +7,10 @@ export type Config = {
 }
 type Common = { id: string; status: string; updated_at: string; reason: string }
 export type Payment = Common & { amount: number; reference: string; url: string; mode: string }
-export function paymentLabel(mode: string) {
+export function paymentLabel(mode: string, lang: string) {
   if (mode === 'midtrans') return 'QRIS Midtrans Sandbox'
-  return mode === 'demo' ? 'QRIS simulasi' : 'QRIS SumoPod Sandbox'
+  if (mode === 'demo') return lang === 'id' ? 'QRIS simulasi' : 'Simulated QRIS'
+  return 'QRIS SumoPod Sandbox'
 }
 export type Delivery = {
   status: 'queued' | 'sending' | 'unconfirmed' | 'blocked' | 'delivered'
@@ -77,17 +78,16 @@ export type Data = {
   keys: { id: string; prefix: string; created_at: string; revoked_at?: string }[]
   deployments: (Common & { name: string; health: string; action: string; template: string })[]
 }
-const currency = new Intl.NumberFormat('id-ID')
-export const money = (n: number) => 'Rp' + currency.format(n)
-const date = new Intl.DateTimeFormat('id-ID', {
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-})
-export const when = (t: string) => date.format(new Date(t))
 export type Boot = { config: Config; state: Data | null }
+export function promptMessages(content: string, lang: string) {
+  const user = { role: 'user', content }
+  return lang === 'en'
+    ? [
+        { role: 'system', content: 'Answer in English unless the user requests another language.' },
+        user,
+      ]
+    : [user]
+}
 export type Props = {
   d: Data
   cfg: Config

@@ -66,8 +66,22 @@
   color: #103d3c;
   font-weight: 800;
 }
+.rail .languages {
+  margin: auto 0 14px 10px;
+  align-self: flex-start;
+  color: #d2ebe1;
+  background: #0d3938;
+  border-color: #527e74;
+}
+.rail .languages button:hover {
+  background: #23514f;
+  color: white;
+}
+.rail .languages button[aria-pressed='true'] {
+  background: #d1f3de;
+  color: #103d3c;
+}
 .account {
-  margin-top: auto;
   padding-top: 14px;
   border-top: 1px solid #39615e;
   font-size: 0.85rem;
@@ -586,7 +600,7 @@ pre {
   }
   .rail {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr auto auto;
     align-items: center;
     height: auto;
     padding: 8px 3vw 0;
@@ -607,6 +621,7 @@ pre {
     margin: 0;
   }
   .account,
+  .rail .languages,
   .brandrow {
     margin: 0;
     border: none;
@@ -614,6 +629,10 @@ pre {
   }
   .account span {
     display: none;
+  }
+  .rail .languages {
+    grid-row: 1;
+    grid-column: 2;
   }
   .desk {
     min-height: calc(100svh - 102px);
@@ -799,6 +818,16 @@ pre {
   }
 }
 @media (max-width: 370px) {
+  .brandrow {
+    gap: 2px;
+  }
+  .rail .brand {
+    font-size: 1.1rem;
+  }
+  .rail .brand img {
+    width: 25px;
+    height: 25px;
+  }
   .panel textarea {
     min-height: 168px;
   }

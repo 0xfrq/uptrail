@@ -54,6 +54,7 @@ async function capture() {
   try {
     p.setDefaultTimeout(56000)
     await p.goto(base)
+    await p.getByRole('link', { name: 'Buat akun', exact: true }).click()
     await p.locator('#email').fill(randomUUID().slice(0, 8) + '@example.org')
     await p.locator('#pw').fill(randomUUID())
     await p.locator('#pw').press('Enter')

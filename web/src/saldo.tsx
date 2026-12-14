@@ -1,16 +1,32 @@
 import React, { useState } from 'react'
-import { ArrowDownLeft, ArrowUpRight, QrCode, Check, Search, Clock, ChevronRight } from 'lucide-react'
-import { api, money, paymentLabel, when, type Payment, type Props } from './api'
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  QrCode,
+  Check,
+  Search,
+  Clock,
+  ChevronRight,
+} from 'lucide-react'
+import { api, paymentLabel, type Payment, type Props } from './api'
+import { useLocale } from './locale'
 import { Badge, CopyBtn, useDetail } from './shared'
 
-function Receipt({ p: payment, busy, run, cfg }: { p: Payment } & Pick<Props, 'busy' | 'run' | 'cfg'>) {
+function Receipt({
+  p: payment,
+  busy,
+  run,
+  cfg,
+}: { p: Payment } & Pick<Props, 'busy' | 'run' | 'cfg'>) {
   const [checked, setChecked] = useState<Payment>()
-  const p = payment.status === 'pending' && checked && checked.status !== 'pending' ? checked : payment
+  const { lang, t, money, when, message } = useLocale()
+  const p =
+    payment.status === 'pending' && checked && checked.status !== 'pending' ? checked : payment
   const midtrans = p.mode === 'midtrans'
   return (
     <section className="receipt sheet">
       <div className="between">
-        <h2>{paymentLabel(p.mode)}</h2>
+        <h2>{paymentLabel(p.mode, lang)}</h2>
         <Badge s={p.status} />
       </div>
       <strong className="amount">{money(p.amount)}</strong>
@@ -18,16 +34,16 @@ function Receipt({ p: payment, busy, run, cfg }: { p: Payment } & Pick<Props, 'b
         <dt>Order</dt>
         <dd className="row">
           <code>{p.id}</code>
-          <CopyBtn label="Salin order" value={p.id} />
+          <CopyBtn label={t('Salin order', 'Copy order ID')} value={p.id} />
         </dd>
-        <dt>Referensi</dt>
+        <dt>{t('Referensi', 'Reference')}</dt>
         <dd>
-          <code>{p.reference || 'Menunggu sandbox'}</code>
+          <code>{p.reference || t('Menunggu sandbox', 'Waiting for sandbox')}</code>
         </dd>
-        <dt>Diperbarui</dt>
+        <dt>{t('Diperbarui', 'Updated')}</dt>
         <dd>{when(p.updated_at)}</dd>
       </dl>
-      {p.reason && <p className="warn">{p.reason}</p>}
+      {p.reason && <p className="warn">{message(p.reason)}</p>}
       {p.status === 'pending' ? (
         <>
           {midtrans && p.url && (
@@ -35,12 +51,17 @@ function Receipt({ p: payment, busy, run, cfg }: { p: Payment } & Pick<Props, 'b
               <img
                 className="receipt-qr"
                 src={p.url}
-                alt="QR pembayaran Midtrans Sandbox"
+                alt={t('QR pembayaran Midtrans Sandbox', 'Midtrans Sandbox payment QR code')}
                 width="240"
                 height="240"
                 referrerPolicy="no-referrer"
               />
-              <p>Salin tautan gambar QR dan tempel di simulator Midtrans. Gunakan transaksi uji.</p>
+              <p>
+                {t(
+                  'Salin tautan gambar QR dan tempel di simulator Midtrans. Gunakan transaksi uji.',
+                  'Paste the QR image link into the Midtrans simulator. Use a test transaction.',
+                )}
+              </p>
             </>
           )}
           {p.url && (
@@ -50,19 +71,30 @@ function Receipt({ p: payment, busy, run, cfg }: { p: Payment } & Pick<Props, 'b
               </a>
               <CopyBtn
                 value={p.url}
-                label={midtrans ? 'Salin tautan gambar QR' : 'Salin tautan pembayaran'}
+                label={
+                  midtrans
+                    ? t('Salin tautan gambar QR', 'Copy QR image link')
+                    : t('Salin tautan pembayaran', 'Copy payment link')
+                }
               />
             </div>
           )}
           {p.mode === 'demo' && cfg.payment === 'demo' ? (
             <>
-              <p>Saldo uji akan bertambah setelah webhook diverifikasi. Tidak ada uang yang berpindah.</p>
+              <p>
+                {t(
+                  'Saldo uji akan bertambah setelah webhook diverifikasi. Tidak ada uang yang berpindah.',
+                  'Your test balance updates after webhook verification. No real money changes hands.',
+                )}
+              </p>
               <button
                 className="primary wide"
                 disabled={busy}
                 onClick={() => run(() => api('payments/' + p.id + '/simulate', {}))}
               >
-                {busy ? 'Memverifikasi…' : 'Simulasikan pembayaran'}
+                {busy
+                  ? t('Memverifikasi…', 'Verifying…')
+                  : t('Simulasikan pembayaran', 'Simulate payment')}
               </button>
             </>
           ) : midtrans ? (
@@ -74,7 +106,7 @@ function Receipt({ p: payment, busy, run, cfg }: { p: Payment } & Pick<Props, 'b
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Buka simulator Midtrans
+                  {t('Buka simulator Midtrans', 'Open Midtrans simulator')}
                 </a>
               )}
               {cfg.payment === 'midtrans' && (
@@ -87,15 +119,24 @@ function Receipt({ p: payment, busy, run, cfg }: { p: Payment } & Pick<Props, 'b
                     })
                   }
                 >
-                  {busy ? 'Memeriksa status…' : 'Periksa status di Midtrans'}
+                  {busy
+                    ? t('Memeriksa status…', 'Checking status…')
+                    : t('Periksa status di Midtrans', 'Check Midtrans status')}
                 </button>
               )}
-              {checked?.status === 'pending' && <p role="status">Midtrans masih menunggu pembayaran.</p>}
+              {checked?.status === 'pending' && (
+                <p role="status">
+                  {t(
+                    'Midtrans masih menunggu pembayaran.',
+                    'Midtrans is still waiting for payment.',
+                  )}
+                </p>
+              )}
             </>
           ) : (
             p.url && (
               <a className="primary wide" href={p.url} target="_blank" rel="noreferrer">
-                Buka pembayaran
+                {t('Buka pembayaran', 'Open payment page')}
               </a>
             )
           )}
@@ -104,22 +145,31 @@ function Receipt({ p: payment, busy, run, cfg }: { p: Payment } & Pick<Props, 'b
         <>
           <p className="notice row" role="status">
             <Check />
-            Pembayaran terverifikasi. Saldo sudah masuk.
+            {t(
+              'Pembayaran terverifikasi. Saldo sudah masuk.',
+              'Payment verified. Your balance has been credited.',
+            )}
           </p>
           <a className="primary wide" href="#ai/pemulihan">
-            Uji pemulihan hasil AI
+            {t('Uji pemulihan hasil AI', 'Test AI recovery')}
           </a>
         </>
       ) : (
-        <p>Pesanan ini sudah ditutup. Buat top-up baru di Saldo.</p>
+        <p>
+          {t(
+            'Pesanan ini sudah ditutup. Buat top-up baru di Saldo.',
+            'This order is closed. Create another top-up in Balance.',
+          )}
+        </p>
       )}
       <a className="subtle wide" href="#saldo">
-        Kembali ke saldo
+        {t('Kembali ke saldo', 'Back to balance')}
       </a>
     </section>
   )
 }
 export default function Saldo({ d, cfg, run, busy, path }: Props) {
+  const { t, money, when } = useLocale()
   const [amount, setAmount] = useState('50000'),
     [orders, setOrders] = useState(false),
     [filter, setFilter] = useState(/^job_[a-f0-9]{24}$/.test(path[1]) ? path[1] : '')
@@ -134,9 +184,9 @@ export default function Saldo({ d, cfg, run, busy, path }: Props) {
       <Receipt key={p.id} p={p} cfg={cfg} run={run} busy={busy} />
     ) : (
       <p role="status">
-        {error || 'Memuat pembayaran…'}{' '}
+        {error || t('Memuat pembayaran…', 'Loading payment…')}{' '}
         <a className="text" href="#saldo">
-          Kembali ke saldo
+          {t('Kembali ke saldo', 'Back to balance')}
         </a>
       </p>
     )
@@ -156,16 +206,18 @@ export default function Saldo({ d, cfg, run, busy, path }: Props) {
       <div className="balance sheet">
         <div className="wallet">
           <img src="/ridge.svg" alt="" fetchPriority="high" width="800" height="420" />
-          <h2>Saldo tersedia</h2>
+          <h2>{t('Saldo tersedia', 'Available balance')}</h2>
           <strong className={'amount' + (d.available >= 1000000 ? ' long' : '')} aria-live="polite">
             {money(d.available)}
           </strong>
           <div className="walletfoot">
             <div>
-              Dicadangkan<b>{money(d.reserved)}</b>
+              {t('Dicadangkan', 'Reserved')}
+              <b>{money(d.reserved)}</b>
             </div>
             <div>
-              Total saldo<b>{money(d.balance)}</b>
+              {t('Total saldo', 'Total balance')}
+              <b>{money(d.balance)}</b>
             </div>
           </div>
         </div>
@@ -179,12 +231,12 @@ export default function Saldo({ d, cfg, run, busy, path }: Props) {
           }}
         >
           <div className="between">
-            <h2>Top-up saldo</h2>
+            <h2>{t('Top-up saldo', 'Top up balance')}</h2>
             <span className="row muted">
               <QrCode /> QRIS
             </span>
           </div>
-          <label htmlFor="value">Nominal</label>
+          <label htmlFor="value">{t('Nominal', 'Amount')}</label>
           <div className="currency">
             <span>Rp</span>
             <input
@@ -211,7 +263,7 @@ export default function Saldo({ d, cfg, run, busy, path }: Props) {
             ))}
           </div>
           <button className="primary wide" disabled={busy}>
-            {busy ? 'Membuat order…' : 'Buat top-up'}
+            {busy ? t('Membuat order…', 'Creating order…') : t('Buat top-up', 'Create top-up')}
           </button>
         </form>
       </div>
@@ -219,7 +271,7 @@ export default function Saldo({ d, cfg, run, busy, path }: Props) {
         <a className="last between" href={'#bayar/' + last.id}>
           <span className="row">
             <Clock />
-            Pembayaran terakhir <b>{money(last.amount)}</b>
+            {t('Pembayaran terakhir', 'Latest payment')} <b>{money(last.amount)}</b>
           </span>
           <span className="row">
             <small>{when(last.updated_at)}</small>
@@ -230,30 +282,37 @@ export default function Saldo({ d, cfg, run, busy, path }: Props) {
       )}
       {d.recovery.attention > 0 && (
         <a className="text" href="#ai/pemulihan">
-          Periksa {d.recovery.attention} pengiriman AI yang tertunda
+          {t(
+            `Periksa ${d.recovery.attention} pengiriman AI yang tertunda`,
+            `Review pending AI deliveries (${d.recovery.attention})`,
+          )}
         </a>
       )}
       <section className="history">
         <div className="between">
-          <h2>Riwayat saldo</h2>
+          <h2>{t('Riwayat saldo', 'Balance history')}</h2>
           <div className="switch">
             <button aria-pressed={!orders} onClick={() => setOrders(false)}>
-              Transaksi
+              {t('Transaksi', 'Transactions')}
             </button>
             <button aria-pressed={orders} onClick={() => setOrders(true)}>
-              Top-up
+              {t('Top-up', 'Top-ups')}
             </button>
           </div>
         </div>
         {(d.entries.length > 0 || d.payments.length > 0) && (
           <label className="search">
             <Search />
-            Cari
+            {t('Cari', 'Search')}
             <input
               type="search"
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              placeholder={orders ? 'Order atau referensi' : 'ID, model, atau nominal'}
+              placeholder={
+                orders
+                  ? t('Order atau referensi', 'Order or reference')
+                  : t('ID, model, atau nominal', 'ID, model, or amount')
+              }
             />
           </label>
         )}
@@ -278,7 +337,11 @@ export default function Saldo({ d, cfg, run, busy, path }: Props) {
               >
                 {x.job_id ? <ArrowUpRight /> : <ArrowDownLeft />}
                 <div className="grow">
-                  <b>{x.job_id ? 'AI · ' + (x.provider || cfg.model) : 'Top-up QRIS'}</b>
+                  <b>
+                    {x.job_id
+                      ? 'AI · ' + (x.provider || cfg.model)
+                      : t('Top-up QRIS', 'QRIS top-up')}
+                  </b>
                   <small>
                     {when(x.created_at)} · {x.job_id || x.payment_id}
                   </small>
@@ -288,7 +351,9 @@ export default function Saldo({ d, cfg, run, busy, path }: Props) {
                     {x.amount > 0 ? '+' : '−'}
                     {money(Math.abs(x.amount))}
                   </b>
-                  <small>Saldo {money(x.balance_after)}</small>
+                  <small>
+                    {t('Saldo', 'Balance')} {money(x.balance_after)}
+                  </small>
                 </div>
               </a>
             ))}
@@ -296,18 +361,28 @@ export default function Saldo({ d, cfg, run, busy, path }: Props) {
           <div className="empty">
             {q ? (
               <>
-                <b>Tidak ada hasil untuk pencarian ini.</b>
+                <b>{t('Tidak ada hasil untuk pencarian ini.', 'No results for this search.')}</b>
                 <button className="text" onClick={() => setFilter('')}>
-                  Hapus pencarian
+                  {t('Hapus pencarian', 'Clear search')}
                 </button>
               </>
             ) : (
               <>
-                <b>{orders ? 'Belum ada top-up' : 'Belum ada transaksi'}</b>
+                <b>
+                  {orders
+                    ? t('Belum ada top-up', 'No top-ups yet')
+                    : t('Belum ada transaksi', 'No transactions yet')}
+                </b>
                 <p>
                   {last?.status === 'pending'
-                    ? 'Buka pembayaran terakhir untuk menyelesaikan top-up.'
-                    : 'Setelah pembayaran berhasil, nominal dan referensinya muncul di sini.'}
+                    ? t(
+                        'Buka pembayaran terakhir untuk menyelesaikan top-up.',
+                        'Open the latest payment to complete your top-up.',
+                      )
+                    : t(
+                        'Setelah pembayaran berhasil, nominal dan referensinya muncul di sini.',
+                        'The amount and reference will appear here after payment.',
+                      )}
                 </p>
               </>
             )}

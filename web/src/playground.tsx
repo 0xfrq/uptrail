@@ -1,28 +1,36 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { KeyRound } from 'lucide-react'
-import { api, money, when, type Job, type Props } from './api'
+import { api, promptMessages, type Job, type Props } from './api'
+import { useLocale } from './locale'
 import { Badge, CopyBtn, useDetail } from './shared'
 
 const ideas = [
   [
     'Go',
     'Tulis handler Go untuk GET /health yang mengembalikan HTTP 200 dan teks ok. Hanya fungsi, maksimal 5 baris.',
+    'Write a Go handler for GET /health that returns HTTP 200 and the text ok. Only the function, up to 5 lines.',
   ],
   [
     'SQL',
     'Hitung deployment aktif per akun di PostgreSQL dari tabel deployments(owner, status). Aktif berarti running. Hanya SQL, maksimal 5 baris.',
+    'Count running deployments per account in PostgreSQL using deployments(owner, status). Only SQL, up to 5 lines.',
   ],
-  ['Docker', 'Tulis Dockerfile multi-stage sederhana untuk aplikasi Go di port 8080.'],
+  [
+    'Docker',
+    'Tulis Dockerfile multi-stage sederhana untuk aplikasi Go di port 8080.',
+    'Write a simple multi-stage Dockerfile for a Go app on port 8080.',
+  ],
 ]
-const reasons: Record<string, string> = {
-  temporary: 'Gangguan sementara',
-  authentication: 'Masalah autentikasi',
-  rate_limit: 'Batas penggunaan',
-  unconfirmed: 'Hasil belum terkonfirmasi',
-  invalid_input: 'Masukan tidak valid',
-  length: 'Respons terlalu panjang',
+const reasons: Record<string, [string, string]> = {
+  temporary: ['Gangguan sementara', 'Temporary failure'],
+  authentication: ['Masalah autentikasi', 'Authentication issue'],
+  rate_limit: ['Batas penggunaan', 'Usage limit'],
+  unconfirmed: ['Hasil belum terkonfirmasi', 'Unconfirmed result'],
+  invalid_input: ['Masukan tidak valid', 'Invalid input'],
+  length: ['Respons terlalu panjang', 'Response too long'],
 }
 function Keys({ d, run, busy }: Props) {
+  const { t, money, when } = useLocale()
   const [open, setOpen] = useState(false),
     [secret, setSecret] = useState('')
   function close() {
@@ -38,13 +46,13 @@ function Keys({ d, run, busy }: Props) {
     >
       <div className="between">
         <span>
-          Saldo tersedia <b>{money(d.available)}</b>
+          {t('Saldo tersedia', 'Available balance')} <b>{money(d.available)}</b>
         </span>
         <div className="actions">
           <a className="text" href="#ai/pemulihan">
             {d.recovery.attention
-              ? 'Periksa pengiriman (' + d.recovery.attention + ')'
-              : 'Uji pemulihan hasil AI'}
+              ? t('Periksa pengiriman', 'Review deliveries') + ' (' + d.recovery.attention + ')'
+              : t('Uji pemulihan hasil AI', 'Test AI recovery')}
           </a>
           <button
             className="subtle"
@@ -53,7 +61,7 @@ function Keys({ d, run, busy }: Props) {
             onClick={() => (open ? close() : setOpen(true))}
           >
             <KeyRound />
-            {open ? 'Tutup API key' : 'Kelola API key'}
+            {open ? t('Tutup API key', 'Close API keys') : t('Kelola API key', 'Manage API keys')}
           </button>
         </div>
       </div>
@@ -61,27 +69,35 @@ function Keys({ d, run, busy }: Props) {
         <div className="keys sheet panel">
           <h2>API key</h2>
           <p>
-            Gunakan sebagai Bearer token di <code>/v1/chat/completions</code>. Setiap permintaan memakai
-            saldo akun ini.
+            {t('Gunakan sebagai Bearer token di', 'Use as a Bearer token for')}{' '}
+            <code>/v1/chat/completions</code>.{' '}
+            {t('Setiap permintaan memakai saldo akun ini.', 'Requests use this account’s balance.')}
           </p>
           {secret ? (
             <div className="notice">
-              <b>Simpan sekarang. Key hanya muncul sekali.</b>
+              <b>
+                {t(
+                  'Simpan sekarang. Key hanya muncul sekali.',
+                  'Save this key now. It will only appear once.',
+                )}
+              </b>
               <div className="row">
                 <code>{secret}</code>
-                <CopyBtn label="Salin API key" value={secret} />
+                <CopyBtn label={t('Salin API key', 'Copy API key')} value={secret} />
               </div>
               <button className="subtle" onClick={() => setSecret('')}>
-                Sudah disimpan
+                {t('Sudah disimpan', 'I saved it')}
               </button>
             </div>
           ) : (
             <button
               className="primary"
               disabled={busy}
-              onClick={() => run(async () => setSecret((await api<{ key: string }>('keys', {})).key))}
+              onClick={() =>
+                run(async () => setSecret((await api<{ key: string }>('keys', {})).key))
+              }
             >
-              Buat API key
+              {t('Buat API key', 'Create API key')}
             </button>
           )}
           {d.keys.map((k) => (
@@ -91,7 +107,9 @@ function Keys({ d, run, busy }: Props) {
                 <small>{when(k.created_at)}</small>
               </div>
               {k.revoked_at ? (
-                <small>Dicabut {when(k.revoked_at)}</small>
+                <small>
+                  {t('Dicabut', 'Revoked')} {when(k.revoked_at)}
+                </small>
               ) : (
                 <button
                   className="subtle danger"
@@ -99,15 +117,16 @@ function Keys({ d, run, busy }: Props) {
                   onClick={() => {
                     if (
                       confirm(
-                        'Cabut akses ' +
-                          k.prefix +
-                          '…? Aplikasi yang memakai key ini akan kehilangan akses.',
+                        t(
+                          `Cabut akses ${k.prefix}…? Aplikasi yang memakai key ini akan kehilangan akses.`,
+                          `Revoke ${k.prefix}…? Apps using this key will lose access.`,
+                        ),
                       )
                     )
                       run(() => api('keys/' + k.id, undefined, 'DELETE'))
                   }}
                 >
-                  Cabut
+                  {t('Cabut', 'Revoke')}
                 </button>
               )}
             </div>
@@ -118,6 +137,7 @@ function Keys({ d, run, busy }: Props) {
   )
 }
 function Answer({ text }: { text: string }) {
+  const { t } = useLocale()
   return (
     <div className="answer">
       {text.split(/\x60\x60\x60/).map((part, i) => {
@@ -125,7 +145,7 @@ function Answer({ text }: { text: string }) {
         const code = part.replace(/^[\w.+-]*\r?\n/, '').trimEnd()
         return (
           <div className="snippet" key={i}>
-            <CopyBtn label="Salin kode" value={code} />
+            <CopyBtn label={t('Salin kode', 'Copy code')} value={code} />
             <pre>{code}</pre>
           </div>
         )
@@ -134,14 +154,22 @@ function Answer({ text }: { text: string }) {
   )
 }
 export default function Playground(props: Props) {
+  const { t, lang, money, when, message } = useLocale()
   const { d, cfg, run, busy, path } = props
   const live = cfg.ai === 'coding'
   const [model, setModel] = useState(cfg.model),
     [inbox, setInbox] = useState(false),
     [scenario, setScenario] = useState('normal'),
-    [prompt, setPrompt] = useState(
-      live ? ideas[0][1] : 'Apa itu cloud? Jelaskan dengan contoh sederhana.',
-    )
+    [draft, setPrompt] = useState<string>(),
+    [idea, setIdea] = useState(0)
+  const prompt =
+    draft ??
+    (live
+      ? t(ideas[idea][1], ideas[idea][2])
+      : t(
+          'Apa itu cloud? Jelaskan dengan contoh sederhana.',
+          'What is cloud computing? Give a simple example.',
+        ))
   const [j, error] = useDetail(
     'jobs',
     path[1],
@@ -150,7 +178,7 @@ export default function Playground(props: Props) {
   )
   const previous = useRef({ payload: '', key: '' })
   const response = useRef<HTMLElement>(null)
-  const [inputError, invalid] = useState('')
+  const [inputError, invalid] = useState(false)
   useEffect(() => {
     if (path[1])
       response.current?.scrollIntoView({
@@ -171,7 +199,7 @@ export default function Playground(props: Props) {
             e.preventDefault()
             const text = prompt.trim()
             if (!text || new TextEncoder().encode(text).length > 4000) {
-              invalid('Tulis pesan antara 1 dan 4.000 byte.')
+              invalid(true)
               return
             }
             run(async () => {
@@ -179,7 +207,7 @@ export default function Playground(props: Props) {
               const body = {
                 model,
                 scenario,
-                messages: [{ role: 'user', content: text }],
+                messages: promptMessages(text, lang),
                 delivery: inbox ? 'inbox' : '',
               }
               const payload = JSON.stringify(body)
@@ -193,14 +221,14 @@ export default function Playground(props: Props) {
             })
           }}
         >
-          <h2>{live ? 'Asisten coding' : 'Pesan baru'}</h2>
+          <h2>{live ? t('Asisten coding', 'Coding assistant') : t('Pesan baru', 'New message')}</h2>
           {live ? (
             <label>
-              Model AI
+              {t('Model AI', 'AI model')}
               <select value={model} onChange={(e) => setModel(e.target.value)}>
                 {cfg.models.map((x) => (
                   <option key={x.id} value={x.id}>
-                    {x.name}
+                    {x.id === 'trail-text' ? t(x.name, 'Automatic · GLM → MiMo') : x.name}
                   </option>
                 ))}
               </select>
@@ -209,33 +237,34 @@ export default function Playground(props: Props) {
             <small>Model {model}</small>
           )}
           <label>
-            Pesan
+            {t('Pesan', 'Message')}
             <textarea
               required
               rows={4}
               value={prompt}
               onChange={(e) => {
                 setPrompt(e.target.value)
-                invalid('')
+                invalid(false)
               }}
             />
           </label>
           {inputError && (
             <p className="warn" role="alert">
-              {inputError}
+              {t('Tulis pesan antara 1 dan 4.000 byte.', 'Enter a message of 1 to 4,000 bytes.')}
             </p>
           )}
           {live && (
             <div className="ideas row">
-              Contoh{' '}
-              {ideas.map(([name, text]) => (
+              {t('Contoh', 'Examples')}{' '}
+              {ideas.map(([name], index) => (
                 <button
                   type="button"
                   className="text"
                   key={name}
                   onClick={() => {
-                    setPrompt(text)
-                    invalid('')
+                    setIdea(index)
+                    setPrompt(undefined)
+                    invalid(false)
                   }}
                 >
                   {name}
@@ -245,58 +274,89 @@ export default function Playground(props: Props) {
           )}
           {cfg.ai !== 'openai' && (
             <label>
-              Jalur permintaan
+              {t('Jalur permintaan', 'Request route')}
               <select value={scenario} onChange={(e) => setScenario(e.target.value)}>
                 <option value="normal">Normal</option>
-                <option value="fallback">Uji 503 pada jalur utama</option>
-                <option value="fail">Uji kedua jalur gagal</option>
-                <option value="timeout">Uji hasil belum pasti</option>
+                <option value="fallback">
+                  {t('Uji 503 pada jalur utama', 'Simulate primary 503')}
+                </option>
+                <option value="fail">
+                  {t('Uji kedua jalur gagal', 'Simulate both routes failing')}
+                </option>
+                <option value="timeout">
+                  {t('Uji hasil belum pasti', 'Simulate an uncertain result')}
+                </option>
               </select>
             </label>
           )}
           <small>
             {scenario === 'timeout'
-              ? 'Simulasi timeout. Saldo ditahan sampai operator memeriksa job.'
+              ? t(
+                  'Simulasi timeout. Saldo ditahan sampai operator memeriksa job.',
+                  'Simulated timeout. Funds stay reserved until an operator reviews the job.',
+                )
               : scenario === 'fail'
-                ? 'Dua kegagalan simulasi. Cadangan saldo akan dilepas.'
+                ? t(
+                    'Dua kegagalan simulasi. Cadangan saldo akan dilepas.',
+                    'Two simulated failures. Reserved funds will be released.',
+                  )
                 : scenario === 'fallback'
                   ? live
-                    ? '503 simulasi. Model cadangan menerima pesan sungguhan.'
-                    : '503 simulasi. Banyu akan menjawab.'
+                    ? t(
+                        '503 simulasi. Model cadangan menerima pesan sungguhan.',
+                        'Simulated 503. The backup model receives a real request.',
+                      )
+                    : t('503 simulasi. Banyu akan menjawab.', 'Simulated 503. Banyu will respond.')
                   : live
-                    ? 'Model eksternal memproses pesan ini. Gunakan untuk tugas pemrograman.'
+                    ? t(
+                        'Model eksternal memproses pesan ini. Gunakan untuk tugas pemrograman.',
+                        'An external model processes this message. Use it for programming tasks.',
+                      )
                     : cfg.ai === 'demo'
-                      ? 'Jawaban dan biaya memakai simulasi lokal.'
-                      : 'Pesan dikirim ke provider eksternal.'}
+                      ? t(
+                          'Jawaban dan biaya memakai simulasi lokal.',
+                          'Responses and charges are simulated locally.',
+                        )
+                      : t(
+                          'Pesan dikirim ke provider eksternal.',
+                          'An external provider receives this message.',
+                        )}
           </small>
           <label className="check">
             <input type="checkbox" checked={inbox} onChange={(e) => setInbox(e.target.checked)} />
-            Kirim hasil ke kotak masuk Uptrail
+            {t('Kirim hasil ke kotak masuk Uptrail', 'Send the result to the Uptrail inbox')}
           </label>
           {d.available < cfg.price ? (
             <a className="primary wide" href="#saldo">
-              Isi saldo untuk mengirim · {money(cfg.price)}
+              {t('Isi saldo untuk mengirim', 'Top up to send')} · {money(cfg.price)}
             </a>
           ) : (
             <button className="primary wide" disabled={busy}>
-              {busy ? 'Mengirim…' : 'Kirim · ' + money(cfg.price)}
+              {busy ? t('Mengirim…', 'Sending…') : t('Kirim', 'Send') + ' · ' + money(cfg.price)}
             </button>
           )}
-          <small className="center">Biaya hanya untuk respons sukses.</small>
+          <small className="center">
+            {t('Biaya hanya untuk respons sukses.', 'Only successful responses are charged.')}
+          </small>
         </form>
         <section ref={response} className="response listing">
           <div className="between">
-            <h2>Hasil</h2>
+            <h2>{t('Hasil', 'Result')}</h2>
             <span role="status">{j && <Badge s={j.status} />}</span>
           </div>
           {!j ? (
             <div className="empty" role="status">
               {path[1] ? (
-                error || 'Memuat job…'
+                error || t('Memuat job…', 'Loading job…')
               ) : (
                 <>
-                  <b>Belum ada respons</b>
-                  <p>Kirim pesan untuk melihat jawaban, percobaan provider, dan biaya akhir.</p>
+                  <b>{t('Belum ada respons', 'No responses yet')}</b>
+                  <p>
+                    {t(
+                      'Kirim pesan untuk melihat jawaban, percobaan provider, dan biaya akhir.',
+                      'Send a message to see the response, provider attempts, and final cost.',
+                    )}
+                  </p>
                 </>
               )}
             </div>
@@ -308,28 +368,40 @@ export default function Playground(props: Props) {
                 </small>
                 <p className="question">{j.messages.at(-1)?.content}</p>
                 {pending && (
-                  <p role="status">Menunggu jawaban. Kamu bisa kembali ke halaman ini nanti.</p>
+                  <p role="status">
+                    {t(
+                      'Menunggu jawaban. Kamu bisa kembali ke halaman ini nanti.',
+                      'Waiting for a response. You can return to this page later.',
+                    )}
+                  </p>
                 )}
-                {j.reason && <p className="warn">{j.reason}</p>}
+                {j.reason && <p className="warn">{message(j.reason)}</p>}
                 {j.result && (
                   <>
                     <div className="between">
                       <b>
-                        {j.provider} · {j.mode === 'demo' ? 'Simulasi' : 'Eksternal'}
+                        {j.provider} ·{' '}
+                        {j.mode === 'demo'
+                          ? t('Simulasi', 'Simulated')
+                          : t('Eksternal', 'External')}
                       </b>
-                      <CopyBtn label="Salin jawaban" value={j.result} />
+                      <CopyBtn label={t('Salin jawaban', 'Copy answer')} value={j.result} />
                     </div>
                     <Answer text={j.result} />
                   </>
                 )}
                 <div className="between charge">
-                  <b>{pending || j.status === 'review' ? 'Dicadangkan' : 'Biaya akhir'}</b>
+                  <b>
+                    {pending || j.status === 'review'
+                      ? t('Dicadangkan', 'Reserved')
+                      : t('Biaya akhir', 'Final cost')}
+                  </b>
                   <b>{money(pending || j.status === 'review' ? j.price : j.cost)}</b>
                 </div>
                 {j.delivery && !busy && (
                   <div className="between">
                     <a className="text" href={'#ai/pemulihan/' + j.id}>
-                      Periksa pengiriman
+                      {t('Periksa pengiriman', 'View delivery')}
                     </a>
                     <Badge s={j.delivery.status} />
                   </div>
@@ -342,32 +414,34 @@ export default function Playground(props: Props) {
                       run(async () => selectJob(await api<Job>('jobs/' + j.id + '/retry', {})))
                     }
                   >
-                    Jalankan ulang · {money(j.price)}
+                    {t('Jalankan ulang', 'Retry')} · {money(j.price)}
                   </button>
                 )}
                 {j.previous && (
                   <a className="text" href={'#ai/' + j.previous}>
-                    Lihat job sebelumnya
+                    {t('Lihat job sebelumnya', 'View previous job')}
                   </a>
                 )}
                 {j.next_id && (
                   <a className="text" href={'#ai/' + j.next_id}>
-                    Lihat job pengganti
+                    {t('Lihat job pengganti', 'View replacement job')}
                   </a>
                 )}
               </div>
-              <h3>Jalur provider</h3>
+              <h3>{t('Jalur provider', 'Provider attempts')}</h3>
               {j.attempts.map((a) => (
                 <div className="attempt" key={a.step}>
                   <div className="between">
                     <b>
-                      {a.provider} · {a.step === 1 ? 'Utama' : 'Cadangan'}
+                      {a.provider} ·{' '}
+                      {a.step === 1 ? t('Utama', 'Primary') : t('Cadangan', 'Backup')}
                     </b>
                     <Badge s={a.status} />
                   </div>
                   {a.reason && (
                     <p>
-                      {reasons[a.category]} · {a.reason}
+                      {reasons[a.category] && t(...reasons[a.category]) + ' · '}
+                      {message(a.reason)}
                     </p>
                   )}
                   <small>
@@ -377,7 +451,7 @@ export default function Playground(props: Props) {
               ))}
               <div className="row muted">
                 <code>{j.id}</code>
-                <CopyBtn value={j.id} label="Salin ID job" />
+                <CopyBtn value={j.id} label={t('Salin ID job', 'Copy job ID')} />
               </div>
             </>
           )}
@@ -385,7 +459,7 @@ export default function Playground(props: Props) {
       </div>
       {d.jobs.length > 0 && (
         <section className="history">
-          <h2>Riwayat AI</h2>
+          <h2>{t('Riwayat AI', 'AI history')}</h2>
           {d.jobs.map((x) => (
             <a
               className="item"

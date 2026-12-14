@@ -37,6 +37,8 @@ func configured(prefix, name string) provider {
 	return p
 }
 func (p provider) run(scenario string, step int, messages []message, job string) outcome {
+	english := len(messages) > 1 && messages[0].Role == "system" &&
+		messages[0].Content == "Answer in English unless the user requests another language."
 	if aiMode == "opencode" && scenario != "normal" {
 		if scenario == "timeout" {
 			return ambiguous()
@@ -57,10 +59,19 @@ func (p provider) run(scenario string, step int, messages []message, job string)
 		}
 		prompt := messages[len(messages)-1].Content
 		if strings.Contains(prompt, "09.00 WIB") && strings.Contains(strings.ToLower(prompt), "cron") {
+			if english {
+				return answer("0 2 * * *\n\nThe server uses UTC. Every day, 02:00 UTC is 09:00 in Jakarta (WIB).")
+			}
 			return answer("0 2 * * *\n\nServer memakai UTC. Pukul 02.00 UTC sama dengan 09.00 WIB setiap hari.")
 		}
 		if strings.Contains(strings.ToLower(prompt), "cloud") {
+			if english {
+				return answer("Cloud computing lets you rent computing power, storage and networking as needed. For example, you can run a website in a container without buying a server.")
+			}
 			return answer("Cloud memungkinkan kita menyewa komputasi, penyimpanan, dan jaringan sesuai kebutuhan. Misalnya, kamu bisa menjalankan situs dari sebuah container tanpa membeli server sendiri.")
+		}
+		if english {
+			return answer(p.name + " processed your message.\n\n“" + prompt + "”")
 		}
 		return answer("Pesan berhasil diproses oleh " + p.name + ".\n\n“" + prompt + "”")
 	}
@@ -69,7 +80,13 @@ func (p provider) run(scenario string, step int, messages []message, job string)
 	if aiMode == "opencode" {
 		timeout = 45 * time.Second
 		payload["max_tokens"] = 2048
-		payload["messages"] = append([]message{{"system", "You are Uptrail Code, a coding assistant for a developer's local cloud console. Help with software engineering, code review and infrastructure. Answer concisely in Indonesian unless asked otherwise. Never claim to have executed code."}}, messages...)
+		lang := "Indonesian"
+		if english {
+			lang = "English"
+			messages = messages[1:]
+		}
+		instructions := "You are Uptrail Code, a coding assistant for a developer's local cloud console. Help with software engineering, code review and infrastructure. Answer concisely in " + lang + " unless asked otherwise. Never claim to have executed code."
+		payload["messages"] = append([]message{{"system", instructions}}, messages...)
 		if p.model == "glm-5.3-flash" || p.model == "minimax-m3.1-flash" {
 			payload["reasoning_effort"] = "low"
 		}

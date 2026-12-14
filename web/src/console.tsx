@@ -1,19 +1,14 @@
 import React, { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import { Wallet, Server, Terminal, RefreshCcw, LogOut, X } from 'lucide-react'
-import { Brand, Theme, Mode } from './main'
+import { Brand, Theme, Mode } from './brand'
 import { api, ApiError, type Config, type Data } from './api'
 import Saldo from './saldo'
 import Deployments from './deployments'
 import Playground from './playground'
 import './console.css'
+import { LanguageSwitch, useLocale } from './locale'
 
 const Recovery = lazy(() => import('./recovery'))
-const pages = [
-  ['saldo', 'Saldo', Wallet],
-  ['deployments', 'Deployments', Server],
-  ['ai', 'AI Playground', Terminal],
-  ['ai/pemulihan', 'Pemulihan AI', RefreshCcw],
-] as const
 type AppProps = {
   d: Data
   cfg: Config
@@ -23,6 +18,13 @@ type AppProps = {
   clearSession: () => void
 }
 export default function Console({ d, cfg, hash, refresh, offline, clearSession }: AppProps) {
+  const { t, message } = useLocale()
+  const pages = [
+    ['saldo', t('Saldo', 'Balance'), Wallet],
+    ['deployments', 'Deployments', Server],
+    ['ai', 'AI Playground', Terminal],
+    ['ai/pemulihan', t('Pemulihan AI', 'AI Recovery'), RefreshCcw],
+  ] as const
   const [busy, setBusy] = useState(false),
     [msg, setMsg] = useState('')
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -30,9 +32,15 @@ export default function Console({ d, cfg, hash, refresh, offline, clearSession }
   const recovering = path[0] === 'ai' && path[1] === 'pemulihan'
   const route = recovering ? 'ai/pemulihan' : path[0]
   const [slug, title] = pages.find((p) => p[0] === route) || pages[0]
-  const heading = recovering ? 'Pusat pemulihan' : path[0] === 'bayar' ? 'Detail pembayaran' : title
+  const heading = recovering
+    ? t('Pusat pemulihan', 'Recovery center')
+    : path[0] === 'bayar'
+      ? t('Detail pembayaran', 'Payment details')
+      : title
   useEffect(() => {
     setMsg('')
+  }, [hash])
+  useEffect(() => {
     document.title = heading + ' · Uptrail'
     if (document.activeElement?.closest('nav')) titleRef.current?.focus({ preventScroll: true })
   }, [heading])
@@ -64,14 +72,14 @@ export default function Console({ d, cfg, hash, refresh, offline, clearSession }
           titleRef.current?.focus()
         }}
       >
-        Lewati navigasi
+        {t('Lewati navigasi', 'Skip navigation')}
       </a>
       <header className="rail">
         <div className="brandrow">
           <Brand />
           <Theme />
         </div>
-        <nav aria-label="Konsol">
+        <nav aria-label={t('Konsol', 'Console')}>
           {pages.map(([id, name, Icon]) => (
             <a key={id} href={'#' + id} aria-current={id === slug ? 'page' : undefined}>
               <Icon />
@@ -79,13 +87,14 @@ export default function Console({ d, cfg, hash, refresh, offline, clearSession }
             </a>
           ))}
         </nav>
+        <LanguageSwitch />
         <div className="account">
           <span title={d.email}>{d.email}</span>
           <button
             className="icon"
             disabled={busy}
-            title="Keluar"
-            aria-label="Keluar"
+            title={t('Keluar', 'Sign out')}
+            aria-label={t('Keluar', 'Sign out')}
             onClick={() =>
               run(async () => {
                 await api('logout', {})
@@ -108,16 +117,23 @@ export default function Console({ d, cfg, hash, refresh, offline, clearSession }
           </div>
           {offline && (
             <div className="warn" role="alert">
-              Koneksi terputus. Menampilkan data terakhir.{' '}
+              {t(
+                'Koneksi terputus. Menampilkan data terakhir.',
+                'Connection lost. Showing the latest saved data.',
+              )}{' '}
               <button className="text" onClick={refresh}>
-                Muat ulang
+                {t('Muat ulang', 'Reload')}
               </button>
             </div>
           )}
           {msg && (
             <div role="alert" className="warn between">
-              {msg}
-              <button className="icon" aria-label="Tutup pesan" onClick={() => setMsg('')}>
+              {message(msg)}
+              <button
+                className="icon"
+                aria-label={t('Tutup pesan', 'Dismiss message')}
+                onClick={() => setMsg('')}
+              >
                 <X />
               </button>
             </div>
@@ -125,7 +141,9 @@ export default function Console({ d, cfg, hash, refresh, offline, clearSession }
           {slug === 'saldo' ? (
             <Saldo {...props} />
           ) : recovering ? (
-            <Suspense fallback={<p role="status">Memuat pengiriman…</p>}>
+            <Suspense
+              fallback={<p role="status">{t('Memuat pengiriman…', 'Loading deliveries…')}</p>}
+            >
               <Recovery {...props} />
             </Suspense>
           ) : slug === 'ai' ? (

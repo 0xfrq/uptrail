@@ -1,31 +1,33 @@
 import React, { useState } from 'react'
-import { api, when, type Props } from './api'
+import { api, type Props } from './api'
+import { useLocale } from './locale'
 import { Badge, CopyBtn } from './shared'
 import { Check, Server, Palette, Clock, ExternalLink } from 'lucide-react'
-const templates = [
-  {
-    id: 'web',
-    name: 'Web mini Go',
-    slug: 'web-mini',
-    detail: 'Halaman web dan identitas host',
-    icon: Server,
-  },
-  {
-    id: 'palette',
-    name: 'Studio Palet',
-    slug: 'studio-palet',
-    detail: 'Generator warna dengan API JSON',
-    icon: Palette,
-  },
-  {
-    id: 'clock',
-    name: 'API Waktu Indonesia',
-    slug: 'waktu-indonesia',
-    detail: 'WIB, WITA, WIT dan UTC',
-    icon: Clock,
-  },
-]
 export default function Deployments({ d, cfg, run, busy }: Props) {
+  const { t, when, message } = useLocale()
+  const templates = [
+    {
+      id: 'web',
+      name: t('Web mini Go', 'Go web app'),
+      slug: 'web-mini',
+      detail: t('Halaman web dan identitas host', 'Web page with host information'),
+      icon: Server,
+    },
+    {
+      id: 'palette',
+      name: t('Studio Palet', 'Palette Studio'),
+      slug: 'studio-palet',
+      detail: t('Generator warna dengan API JSON', 'Color generator with a JSON API'),
+      icon: Palette,
+    },
+    {
+      id: 'clock',
+      name: t('API Waktu Indonesia', 'Indonesian Time API'),
+      slug: 'waktu-indonesia',
+      detail: t('WIB, WITA, WIT dan UTC', 'WIB, WITA, WIT and UTC'),
+      icon: Clock,
+    },
+  ]
   const [name, setName] = useState('web-mini'),
     [kind, setKind] = useState('web'),
     [fail, setFail] = useState(false)
@@ -41,7 +43,7 @@ export default function Deployments({ d, cfg, run, busy }: Props) {
           })
         }}
       >
-        <h2>Deployment baru</h2>
+        <h2>{t('Deployment baru', 'New deployment')}</h2>
         <div className="templates">
           {templates.map((t) => (
             <button
@@ -63,37 +65,45 @@ export default function Deployments({ d, cfg, run, busy }: Props) {
             </button>
           ))}
         </div>
-        <small>0,2 CPU · 32 MiB RAM · Port 8080</small>
+        <small>{t('0,2', '0.2')} CPU · 32 MiB RAM · Port 8080</small>
         <label>
-          Nama deployment
+          {t('Nama deployment', 'Deployment name')}
           <input
             required
             pattern="[a-z][a-z0-9\-]{1,30}"
             value={name}
-            title="2–31 karakter, mulai dengan huruf kecil. Angka dan tanda hubung diizinkan."
+            title={t(
+              '2–31 karakter, mulai dengan huruf kecil. Angka dan tanda hubung diizinkan.',
+              'Use 2–31 lowercase letters, digits or hyphens. Start with a letter.',
+            )}
             onChange={(e) => setName(e.target.value)}
           />
         </label>
         {cfg.payment === 'demo' && (
           <label className="check">
             <input type="checkbox" checked={fail} onChange={(e) => setFail(e.target.checked)} />
-            Uji kegagalan health check
+            {t('Uji kegagalan health check', 'Simulate a failed health check')}
           </label>
         )}
         <button className="primary wide" disabled={busy}>
-          {busy ? 'Memperbarui…' : 'Buat deployment'}
+          {busy ? t('Memperbarui…', 'Updating…') : t('Buat deployment', 'Create deployment')}
         </button>
       </form>
       <section className="listing">
         <div className="between">
-          <h2>Deployment saya</h2>
-          <small>{d.deployments.filter((x) => x.status === 'running').length} aktif</small>
+          <h2>{t('Deployment saya', 'My deployments')}</h2>
+          <small>
+            {d.deployments.filter((x) => x.status === 'running').length} {t('aktif', 'active')}
+          </small>
         </div>
         {d.deployments.length === 0 && (
           <div className="empty">
-            <b>Belum ada deployment</b>
+            <b>{t('Belum ada deployment', 'No deployments yet')}</b>
             <p>
-              Pilih template dan beri nama. URL aplikasi muncul setelah pemeriksaan kesehatan berhasil.
+              {t(
+                'Pilih template dan beri nama. URL aplikasi muncul setelah pemeriksaan kesehatan berhasil.',
+                'Choose a template and a name. The app URL appears once the health check passes.',
+              )}
             </p>
           </div>
         )}
@@ -112,23 +122,23 @@ export default function Deployments({ d, cfg, run, busy }: Props) {
               {pending ? (
                 <p role="status">
                   {x.action === 'stop'
-                    ? 'Menghentikan container…'
+                    ? t('Menghentikan container…', 'Stopping container…')
                     : x.status === 'queued'
-                      ? 'Menunggu executor…'
-                      : 'Memeriksa endpoint /health…'}
+                      ? t('Menunggu executor…', 'Waiting for executor…')
+                      : t('Memeriksa endpoint /health…', 'Checking /health…')}
                 </p>
               ) : (
                 <p className="health">
-                  <code>/health</code> {x.health}
+                  <code>/health</code> {message(x.health)}
                 </p>
               )}
-              {x.reason && <p className="warn">{x.reason}</p>}
+              {x.reason && <p className="warn">{message(x.reason)}</p>}
               {x.status === 'running' && (
                 <div className="url">
                   <a href={url} target="_blank" rel="noreferrer" className="site">
                     {url} <ExternalLink />
                   </a>
-                  <CopyBtn value={url} label="Salin URL" />
+                  <CopyBtn value={url} label={t('Salin URL', 'Copy URL')} />
                 </div>
               )}
               {!pending && (
@@ -138,7 +148,7 @@ export default function Deployments({ d, cfg, run, busy }: Props) {
                     disabled={busy}
                     onClick={() => run(() => api('deployments/' + x.id + '/restart', {}))}
                   >
-                    {x.status === 'stopped' ? 'Jalankan' : 'Mulai ulang'}
+                    {x.status === 'stopped' ? t('Jalankan', 'Start') : t('Mulai ulang', 'Restart')}
                   </button>
                   {x.status !== 'stopped' && (
                     <button
@@ -146,7 +156,7 @@ export default function Deployments({ d, cfg, run, busy }: Props) {
                       disabled={busy}
                       onClick={() => run(() => api('deployments/' + x.id + '/stop', {}))}
                     >
-                      Hentikan
+                      {t('Hentikan', 'Stop')}
                     </button>
                   )}
                 </div>
